@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.2a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.2a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.1a2...0.2.2a1)
+
+**Merged pull requests:**
+
+- fix: match a blocklist keyword that a punctuation mark splits [\#80](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/80) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.1a2](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.1a2) (2026-10-01)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.1a1...0.2.1a2)
