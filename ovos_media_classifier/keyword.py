@@ -80,6 +80,10 @@ from ovos_media_classifier.intents import (
 # Bundled locale directory (ported from ovos-ocp-pipeline-plugin)
 _LOCALE_DIR = os.path.join(os.path.dirname(__file__), "locale")
 
+# Blocklist vocabularies. Matched against the union of the configured language
+# and en-us, because a partial locale list must not shadow the en-us list.
+_SAFETY_VOCABS = frozenset({"AdultKeyword", "HentaiKeyword"})
+
 
 def _fold(text: str) -> str:
     """Normalize *text* for keyword matching, punctuation and all.
@@ -166,15 +170,19 @@ class _VocMatcher:
     def _voc_phrases(self, vocab_name: str, lang: str) -> Tuple[str, ...]:
         # spec-tools resolves the lang subdir (case-insensitive) and the
         # language-family fallback chain internally.
-        phrases = self._resources.vocabularies(lang).get(vocab_name)
-        if phrases:
-            return tuple(phrases)
-        # Final safety net: the canonical en-us source.
+        phrases = tuple(self._resources.vocabularies(lang).get(vocab_name) or ())
+        if phrases and vocab_name not in _SAFETY_VOCABS:
+            return phrases
+        # A blocklist vocabulary takes the UNION with en-us rather than letting
+        # a partial locale list shadow it; everything else falls back to en-us
+        # only when the locale has nothing. See ``_SAFETY_VOCABS``.
         if lang.lower() != "en-us":
-            phrases = self._resources.vocabularies("en-us").get(vocab_name)
-            if phrases:
-                return tuple(phrases)
-        return ()
+            fallback = self._resources.vocabularies("en-us").get(vocab_name)
+            if fallback:
+                seen = dict.fromkeys(phrases)
+                seen.update(dict.fromkeys(fallback))
+                return tuple(seen)
+        return phrases
 
     @lru_cache(maxsize=1024)
     def _voc_regex(self, vocab_name: str, lang: str) -> Optional[re.Pattern]:
@@ -394,7 +402,14 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         return cls(locale_dir=locale_dir)
 
     def _match(self, phrase: str, vocab: str, lang: str) -> bool:
-        return bool(self._voc_match(phrase, vocab, lang=lang))
+        if bool(self._voc_match(phrase, vocab, lang=lang)):
+            return True
+        # A host that supplies voc_match_func owns the locale files, so the
+        # union in _VocMatcher does not run. Ask the host for en-us too. This
+        # holds only when the host has an en-us locale.
+        if vocab in _SAFETY_VOCABS and lang.lower() != "en-us":
+            return bool(self._voc_match(phrase, vocab, lang="en-us"))
+        return False
 
     # ------------------------------------------------------------------
     # Negative evidence: smart-home objects a voice assistant controls but
