@@ -111,8 +111,12 @@ def _fold(text: str) -> str:
     )
 
 
-# Marks with a letter on each side and no space: "p.orn", "p,orn", "p..orn".
-_MARK_BETWEEN_LETTERS = re.compile(r"(?<=[^\W\d_])[^\w\s]+(?=[^\W\d_])")
+# Runs with a letter on each side and no space. The first has marks only
+# ("p.orn", "p..orn"); the second also has underscores ("p_.orn"), which are
+# word characters. Each is tried alone: "p.orn_.video" reads "porn video" with
+# the first and "pornvideo" with the second.
+_JOINS = (re.compile(r"(?<=[^\W\d_])[^\w\s]+(?=[^\W\d_])"),
+          re.compile(r"(?<=[^\W\d_])(?:[^\w\s]|_)+(?=[^\W\d_])"))
 
 
 def _normalized_ner_list(
@@ -207,8 +211,14 @@ class _VocMatcher:
         # spec-tools turns a mark between words into a space ("play.porn" reads
         # "play porn") but a keyword split by a mark ("p.orn") needs the mark
         # deleted, so the query is also tried with it deleted.
-        joined = _MARK_BETWEEN_LETTERS.sub("", phrase)
-        return joined != phrase and bool(rx.search(_fold(joined)))
+        tried = {phrase}
+        for join in _JOINS:
+            joined = join.sub("", phrase)
+            if joined not in tried:
+                if rx.search(_fold(joined)):
+                    return True
+                tried.add(joined)
+        return False
 
 
 # ---------------------------------------------------------------------------
