@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.4a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.4a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.3a1...0.2.4a1)
+
+**Merged pull requests:**
+
+- fix: raise the ovos-spec-tools floor to the release that the adult filter needs [\#84](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/84) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.3a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.3a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.2a1...0.2.3a1)
