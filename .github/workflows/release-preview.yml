@@ -10,5 +10,4 @@ jobs:
     uses: OpenVoiceOS/gh-automations/.github/workflows/release-preview.yml@dev
     secrets: inherit
     with:
-      package_name: 'ovos_media_classifier'
       version_file: 'ovos_media_classifier/version.py'
