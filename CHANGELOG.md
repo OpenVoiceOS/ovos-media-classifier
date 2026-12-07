@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.4a2](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.4a2) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.4a1...0.2.4a2)
+
+**Merged pull requests:**
+
+- ci: the release preview reads the version file and the name of this package [\#85](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/85) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.4a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.4a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.3a1...0.2.4a1)
