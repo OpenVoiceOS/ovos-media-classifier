@@ -104,13 +104,8 @@ class TestExternalPluginDiscovery(unittest.TestCase):
 class TestAdultBlockIsLanguageIndependent(unittest.TestCase):
     """The adult block must not weaken because the box speaks another language.
 
-    T-6805. The filter matches ``AdultKeyword`` per language. A locale that
-    ships a *partial* adult vocabulary shadowed the ``en-us`` fallback, so a
-    loanword that every one of these locales uses in speech ("porn") passed
-    unblocked on a box configured for that locale, while the same phrase was
-    blocked on ``en-us``. A locale with *no* adult vocabulary was already safe,
-    because the resolver fell back to ``en-us``: a half-translated locale was
-    less safe than an untranslated one.
+    A loanword that locales use in speech ("porn") is blocked on every bundled
+    locale, including locales whose own adult list is short.
     """
 
     # Read off disk rather than written out, so a locale added to the package
@@ -125,10 +120,12 @@ class TestAdultBlockIsLanguageIndependent(unittest.TestCase):
         self.cf = ContentFilter()
 
     def test_english_loanword_blocked_in_every_bundled_locale(self):
-        for lang in self.LANGS:
-            with self.subTest(lang=lang):
-                blocked, reason = self.cf.check(self.clf, "play some porn", lang)
-                self.assertTrue(blocked, f"adult request not blocked on {lang}")
+        cases = [(lang, "play some porn") for lang in self.LANGS]
+        cases.append(("nl-nl", "speel wat ecchi"))
+        for lang, phrase in cases:
+            with self.subTest(lang=lang, phrase=phrase):
+                blocked, reason = self.cf.check(self.clf, phrase, lang)
+                self.assertTrue(blocked, f"{phrase!r} not blocked on {lang}")
                 self.assertIn("adult", reason)
 
     def test_native_adult_term_still_blocked(self):
@@ -154,11 +151,9 @@ class TestAdultBlockIsLanguageIndependent(unittest.TestCase):
 class TestEachHalfOfTheUnionIsPinned(unittest.TestCase):
     """One test per half, so removing either half fails a test.
 
-    Reviewer finding on #72: the full suite passed with EITHER half reverted,
-    because the two are redundant for ``classify`` in standalone mode. They are
-    not redundant for the feature extractor, which calls the matcher directly
-    and never goes through ``_match``, nor for a pipeline host, which never
-    goes through the matcher.
+    The two halves are redundant for ``classify`` in standalone mode. They are
+    not redundant for the feature extractor, which calls the matcher directly,
+    nor for a pipeline host, which never goes through the matcher.
     """
 
     def test_voc_phrases_half_pins_the_feature_extractor(self):
