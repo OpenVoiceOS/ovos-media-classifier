@@ -111,8 +111,9 @@ def _fold(text: str) -> str:
     )
 
 
-# Marks with a letter on each side and no space: "p.orn", "p,orn", "p..orn".
-_MARK_BETWEEN_LETTERS = re.compile(r"(?<=[^\W\d_])[^\w\s]+(?=[^\W\d_])")
+# Marks and underscores with a letter on each side and no space: "p.orn",
+# "p..orn", "p_.orn". The underscore is a word character, so it is named apart.
+_MARK_BETWEEN_LETTERS = re.compile(r"(?<=[^\W\d_])(?:[^\w\s]|_)+(?=[^\W\d_])")
 
 
 def _normalized_ner_list(
