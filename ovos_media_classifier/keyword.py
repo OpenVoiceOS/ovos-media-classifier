@@ -85,13 +85,16 @@ def _fold(text: str) -> str:
     """Normalize *text* for keyword matching, punctuation and all.
 
     ``ovos_spec_tools.normalize_for_match`` lowercases, folds diacritics and
-    drops ASCII punctuation; on top of that this drops *every* Unicode
-    punctuation mark (category ``P*``) and every invisible formatting character
-    (category ``Cf``, e.g. a zero-width space).  Both sides of a match are
-    folded, so a word cannot be disguised by splitting it: "por-n", "por–n" and
-    a zero-width-space-infixed spelling all read as "porn" and reach the adult
-    content filter.  Folding removes characters rather than replacing them with
-    a space, so word boundaries are unaffected — "sexfilm" stays one word.
+    folds ASCII punctuation: it deletes some marks (hyphens, dashes,
+    apostrophes) and replaces the others with a space.  On top of that this
+    drops *every* Unicode punctuation mark (category ``P*``) and every
+    invisible formatting character (category ``Cf``, e.g. a zero-width space).
+    Both sides of a match are folded, so "por-n", "por–n" and a
+    zero-width-space-infixed spelling all read as "porn" and reach the adult
+    content filter.  A mark replaced by a space still splits a word ("p.orn"
+    reads "p orn"), so ``_VocMatcher.match`` tries the phrase a second time
+    with the marks between letters removed.  Word boundaries are unaffected —
+    "sexfilm" stays one word.
 
     Widening this fold into ``normalize_for_match`` upstream would let every
     ``.voc`` consumer benefit; until then it is layered here, where the content
@@ -104,8 +107,8 @@ def _fold(text: str) -> str:
     )
 
 
-# A mark with a letter on each side and no space: "p.orn", "p,orn", "p/orn".
-_MARK_BETWEEN_LETTERS = re.compile(r"(?<=[^\W\d_])[^\w\s](?=[^\W\d_])")
+# Marks with a letter on each side and no space: "p.orn", "p,orn", "p..orn".
+_MARK_BETWEEN_LETTERS = re.compile(r"(?<=[^\W\d_])[^\w\s]+(?=[^\W\d_])")
 
 
 def _normalized_ner_list(

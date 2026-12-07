@@ -210,7 +210,7 @@ class TestPunctuationCannotBypassTheContentFilter(unittest.TestCase):
         for utt in ("play porn video please", "play por-n videos", "play p.orn",
                     "play por\u2013n video", "play por\u200bn video",
                     "play p.o.r.n", "play p,orn", "play p/orn", "play porn.",
-                    "play.porn"):
+                    "play.porn", "play p..orn", "play p.-orn"):
             with self.subTest(utt):
                 genres = self.clf.classify_genres(utt, "en-us")
                 self.assertIn("adult", genres)
@@ -218,7 +218,8 @@ class TestPunctuationCannotBypassTheContentFilter(unittest.TestCase):
                 self.assertTrue(self.filter.is_blocked(media_type, genres))
 
     def test_marks_in_ordinary_requests_do_not_flag_adult(self):
-        for utt in ("U.S. news", "a.m.", "radio 99.5", "soma.fm"):
+        for utt in ("U.S. news", "a.m.", "radio 99.5", "soma.fm",
+                    "play version 1.8 plus"):
             with self.subTest(utt):
                 self.assertEqual(self.clf.classify_genres(utt, "en-us"), [])
 
