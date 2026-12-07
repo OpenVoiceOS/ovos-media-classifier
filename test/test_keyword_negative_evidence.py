@@ -208,12 +208,20 @@ class TestPunctuationCannotBypassTheContentFilter(unittest.TestCase):
 
     def test_punctuated_adult_keyword_still_flags_adult(self):
         for utt in ("play porn video please", "play por-n videos", "play p.orn",
-                    "play por\u2013n video", "play por\u200bn video"):
+                    "play por\u2013n video", "play por\u200bn video",
+                    "play p.o.r.n", "play p,orn", "play p/orn", "play porn.",
+                    "play.porn", "play p..orn", "play p.-orn"):
             with self.subTest(utt):
                 genres = self.clf.classify_genres(utt, "en-us")
                 self.assertIn("adult", genres)
                 media_type, _ = self.clf.classify(utt, "en-us")
                 self.assertTrue(self.filter.is_blocked(media_type, genres))
+
+    def test_marks_in_ordinary_requests_do_not_flag_adult(self):
+        for utt in ("U.S. news", "a.m.", "radio 99.5", "soma.fm",
+                    "play version 1.8 plus"):
+            with self.subTest(utt):
+                self.assertEqual(self.clf.classify_genres(utt, "en-us"), [])
 
     def test_word_boundaries_survive_the_folding(self):
         # "sexfilm" is one word: it must not leak the MOVIE keyword "film"
