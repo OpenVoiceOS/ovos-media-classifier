@@ -104,6 +104,10 @@ def _fold(text: str) -> str:
     )
 
 
+# A mark with a letter on each side and no space: "p.orn", "p,orn", "p/orn".
+_MARK_BETWEEN_LETTERS = re.compile(r"(?<=[^\W\d_])[^\w\s](?=[^\W\d_])")
+
+
 def _normalized_ner_list(
     ner_list: Optional[Dict[str, List[str]]]
 ) -> Dict[str, List[str]]:
@@ -185,7 +189,15 @@ class _VocMatcher:
 
     def match(self, phrase: str, vocab_name: str, lang: str) -> bool:
         rx = self._voc_regex(vocab_name, lang.lower())
-        return bool(rx and rx.search(_fold(phrase)))
+        if not rx:
+            return False
+        if rx.search(_fold(phrase)):
+            return True
+        # spec-tools turns a mark between words into a space ("play.porn" reads
+        # "play porn") but a keyword split by a mark ("p.orn") needs the mark
+        # deleted, so the query is also tried with it deleted.
+        joined = _MARK_BETWEEN_LETTERS.sub("", phrase)
+        return joined != phrase and bool(rx.search(_fold(joined)))
 
 
 # ---------------------------------------------------------------------------
