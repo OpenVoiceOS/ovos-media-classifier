@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.5a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.5a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.4a2...0.2.5a1)
+
+**Merged pull requests:**
+
+- fix: match a blocklist keyword that an underscore and a mark split [\#87](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/87) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.4a2](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.4a2) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.4a1...0.2.4a2)
