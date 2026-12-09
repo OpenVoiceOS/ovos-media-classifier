@@ -80,18 +80,25 @@ from ovos_media_classifier.intents import (
 # Bundled locale directory (ported from ovos-ocp-pipeline-plugin)
 _LOCALE_DIR = os.path.join(os.path.dirname(__file__), "locale")
 
+# Blocklist vocabularies. Matched against the union of the configured language
+# and en-us, because a partial locale list must not shadow the en-us list.
+_SAFETY_VOCABS = frozenset({"AdultKeyword", "HentaiKeyword"})
+
 
 def _fold(text: str) -> str:
     """Normalize *text* for keyword matching, punctuation and all.
 
     ``ovos_spec_tools.normalize_for_match`` lowercases, folds diacritics and
-    drops ASCII punctuation; on top of that this drops *every* Unicode
-    punctuation mark (category ``P*``) and every invisible formatting character
-    (category ``Cf``, e.g. a zero-width space).  Both sides of a match are
-    folded, so a word cannot be disguised by splitting it: "por-n", "por–n" and
-    a zero-width-space-infixed spelling all read as "porn" and reach the adult
-    content filter.  Folding removes characters rather than replacing them with
-    a space, so word boundaries are unaffected — "sexfilm" stays one word.
+    folds ASCII punctuation: it deletes some marks (hyphens, dashes,
+    apostrophes) and replaces the others with a space.  On top of that this
+    drops *every* Unicode punctuation mark (category ``P*``) and every
+    invisible formatting character (category ``Cf``, e.g. a zero-width space).
+    Both sides of a match are folded, so "por-n", "por–n" and a
+    zero-width-space-infixed spelling all read as "porn" and reach the adult
+    content filter.  A mark replaced by a space still splits a word ("p.orn"
+    reads "p orn"), so ``_VocMatcher.match`` tries the phrase a second time
+    with the marks between letters removed.  Word boundaries are unaffected —
+    "sexfilm" stays one word.
 
     Widening this fold into ``normalize_for_match`` upstream would let every
     ``.voc`` consumer benefit; until then it is layered here, where the content
@@ -102,6 +109,14 @@ def _fold(text: str) -> str:
         if not (unicodedata.category(c).startswith("P") or
                 unicodedata.category(c) == "Cf")
     )
+
+
+# Runs with a letter on each side and no space. The first has marks only
+# ("p.orn", "p..orn"); the second also has underscores ("p_.orn"), which are
+# word characters. Each is tried alone: "p.orn_.video" reads "porn video" with
+# the first and "pornvideo" with the second.
+_JOINS = (re.compile(r"(?<=[^\W\d_])[^\w\s]+(?=[^\W\d_])"),
+          re.compile(r"(?<=[^\W\d_])(?:[^\w\s]|_)+(?=[^\W\d_])"))
 
 
 def _normalized_ner_list(
@@ -159,15 +174,19 @@ class _VocMatcher:
     def _voc_phrases(self, vocab_name: str, lang: str) -> Tuple[str, ...]:
         # spec-tools resolves the lang subdir (case-insensitive) and the
         # language-family fallback chain internally.
-        phrases = self._resources.vocabularies(lang).get(vocab_name)
-        if phrases:
-            return tuple(phrases)
-        # Final safety net: the canonical en-us source.
+        phrases = tuple(self._resources.vocabularies(lang).get(vocab_name) or ())
+        if phrases and vocab_name not in _SAFETY_VOCABS:
+            return phrases
+        # A blocklist vocabulary takes the UNION with en-us rather than letting
+        # a partial locale list shadow it; everything else falls back to en-us
+        # only when the locale has nothing. See ``_SAFETY_VOCABS``.
         if lang.lower() != "en-us":
-            phrases = self._resources.vocabularies("en-us").get(vocab_name)
-            if phrases:
-                return tuple(phrases)
-        return ()
+            fallback = self._resources.vocabularies("en-us").get(vocab_name)
+            if fallback:
+                seen = dict.fromkeys(phrases)
+                seen.update(dict.fromkeys(fallback))
+                return tuple(seen)
+        return phrases
 
     @lru_cache(maxsize=1024)
     def _voc_regex(self, vocab_name: str, lang: str) -> Optional[re.Pattern]:
@@ -185,7 +204,21 @@ class _VocMatcher:
 
     def match(self, phrase: str, vocab_name: str, lang: str) -> bool:
         rx = self._voc_regex(vocab_name, lang.lower())
-        return bool(rx and rx.search(_fold(phrase)))
+        if not rx:
+            return False
+        if rx.search(_fold(phrase)):
+            return True
+        # spec-tools turns a mark between words into a space ("play.porn" reads
+        # "play porn") but a keyword split by a mark ("p.orn") needs the mark
+        # deleted, so the query is also tried with it deleted.
+        tried = {phrase}
+        for join in _JOINS:
+            joined = join.sub("", phrase)
+            if joined not in tried:
+                if rx.search(_fold(joined)):
+                    return True
+                tried.add(joined)
+        return False
 
 
 # ---------------------------------------------------------------------------
@@ -379,7 +412,14 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         return cls(locale_dir=locale_dir)
 
     def _match(self, phrase: str, vocab: str, lang: str) -> bool:
-        return bool(self._voc_match(phrase, vocab, lang=lang))
+        if bool(self._voc_match(phrase, vocab, lang=lang)):
+            return True
+        # A host that supplies voc_match_func owns the locale files, so the
+        # union in _VocMatcher does not run. Ask the host for en-us too. This
+        # holds only when the host has an en-us locale.
+        if vocab in _SAFETY_VOCABS and lang.lower() != "en-us":
+            return bool(self._voc_match(phrase, vocab, lang="en-us"))
+        return False
 
     # ------------------------------------------------------------------
     # Negative evidence: smart-home objects a voice assistant controls but

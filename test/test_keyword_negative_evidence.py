@@ -10,6 +10,8 @@ reported axes could contradict each other:
 """
 import unittest
 
+import pytest
+
 from mediavocab import MediaType, PlaybackType
 
 from ovos_media_classifier import (
@@ -208,12 +210,47 @@ class TestPunctuationCannotBypassTheContentFilter(unittest.TestCase):
 
     def test_punctuated_adult_keyword_still_flags_adult(self):
         for utt in ("play porn video please", "play por-n videos", "play p.orn",
-                    "play por\u2013n video", "play por\u200bn video"):
+                    "play por\u2013n video", "play por\u200bn video",
+                    "play p.o.r.n", "play p,orn", "play p/orn", "play porn.",
+                    "play.porn", "play p..orn", "play p.-orn", "play p_orn",
+                    "play p_.orn", "play p._orn", "play p._.orn", "play p__orn",
+                    "play p_-_orn", "play p.orn_.video", "play p.orn_.x"):
             with self.subTest(utt):
                 genres = self.clf.classify_genres(utt, "en-us")
                 self.assertIn("adult", genres)
                 media_type, _ = self.clf.classify(utt, "en-us")
-                self.assertTrue(self.filter.is_blocked(media_type, genres))
+                self.assertTrue(self.filter.is_blocked(media_type, genres)[0])
+
+    def test_marks_in_ordinary_requests_do_not_flag_adult(self):
+        for utt in ("U.S. news", "a.m.", "radio 99.5", "soma.fm",
+                    "play version 1.8 plus", "play my_song.mp3", "play mr_robot",
+                    "play track_18 plus", "play a_b", "play the_beatles",
+                    "play soma.fm/groove_salad", "play radio_99.5"):
+            with self.subTest(utt):
+                self.assertEqual(self.clf.classify_genres(utt, "en-us"), [])
+
+    def test_underscore_and_mark_split_keyword_is_flagged_in_other_locales(self):
+        for lang, utt in (("de-de", "spiel einen p_.ornofilm"),
+                          ("pt-pt", "poe um filme p_.orno")):
+            with self.subTest(utt):
+                genres = self.clf.classify_genres(utt, lang)
+                self.assertIn("adult", genres)
+                media_type, _ = self.clf.classify(utt, lang)
+                self.assertTrue(self.filter.is_blocked(media_type, genres)[0])
+
+    @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-classifier#88: "
+                       "a keyword split by a mark and glued to the next word "
+                       "is not blocked")
+    def test_split_keyword_glued_to_the_next_word_is_flagged(self):
+        for utt in ("play p.orn.video", "play p_.orn.video", "play p_.orn_.video"):
+            self.assertIn("adult", self.clf.classify_genres(utt, "en-us"), utt)
+
+    def test_underscore_does_not_change_the_media_type(self):
+        for utt, media_type in (("play blade-runner", MediaType.GENERIC),
+                                ("play my_song.mp3", MediaType.GENERIC),
+                                ("play movie_night playlist", MediaType.PLAYLIST)):
+            with self.subTest(utt):
+                self.assertEqual(self.clf.classify(utt, "en-us")[0], media_type)
 
     def test_word_boundaries_survive_the_folding(self):
         # "sexfilm" is one word: it must not leak the MOVIE keyword "film"

@@ -1,5 +1,45 @@
 # Changelog
 
+## [0.2.5a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.5a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.4a2...0.2.5a1)
+
+**Merged pull requests:**
+
+- fix: match a blocklist keyword that an underscore and a mark split [\#87](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/87) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [0.2.4a2](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.4a2) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.4a1...0.2.4a2)
+
+**Merged pull requests:**
+
+- ci: the release preview reads the version file and the name of this package [\#85](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/85) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [0.2.4a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.4a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.3a1...0.2.4a1)
+
+**Merged pull requests:**
+
+- fix: raise the ovos-spec-tools floor to the release that the adult filter needs [\#84](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/84) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [0.2.3a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.3a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.2a1...0.2.3a1)
+
+**Merged pull requests:**
+
+- fix: the adult blocklist takes the union with en-us, not the locale alone [\#72](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/72) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [0.2.2a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.2a1) (2026-12-07)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.1a2...0.2.2a1)
+
+**Merged pull requests:**
+
+- fix: match a blocklist keyword that a punctuation mark splits [\#80](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/80) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.1a2](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.1a2) (2026-10-01)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.1a1...0.2.1a2)
