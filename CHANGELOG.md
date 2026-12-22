@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.5a2](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.5a2) (2026-12-22)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.5a1...0.2.5a2)
+
+**Merged pull requests:**
+
+- translate\(da-DK\): extend media intents and keyword vocab [\#75](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/75) ([andlo](https://github.com/andlo))
+
 ## [0.2.5a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.5a1) (2026-12-07)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.4a2...0.2.5a1)
