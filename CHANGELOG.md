@@ -1,8 +1,8 @@
 # Changelog
 
-## [0.2.9a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.9a1) (2026-12-23)
+## [0.2.10a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.10a1) (2026-12-23)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.8a1...0.2.9a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.8a1...0.2.10a1)
 
 **Merged pull requests:**
 
