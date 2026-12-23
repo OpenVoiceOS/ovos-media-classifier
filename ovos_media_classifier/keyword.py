@@ -267,6 +267,9 @@ _MODALITY_DEFAULT_LEAF: Dict[PlaybackType, MediaType] = {
 #   * ``Ctrl*Weak`` companions hold the *ambiguous* phrasings of an action
 #     ("turn off", "quiet") which are only a media command when they govern
 #     nothing but fillers or a media object — see ``_weak_control_ok``.
+#   * ``ctrl_stop_particle`` holds the particle of a split verb ("turn the TV
+#     off", "zet de tv uit"). It counts only as the last word, after a media
+#     object — see ``_ends_in_off_particle``.
 #   * Open / SaveGame / LoadGame / Like are domain-specific.
 # Each entry: (voc_name, OCPControlIntent).
 # ---------------------------------------------------------------------------
@@ -719,6 +722,9 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
                     continue
             return action
 
+        if self._ends_in_off_particle(q, lang):
+            return OCPControlIntent.STOP
+
         # Bare play/resume verb with no media leaf ⇒ resume-current control.
         # ``Resume.voc`` (resume/unpause) is unambiguous → RESUME.
         if m(q, "Resume", lang):
@@ -729,6 +735,13 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         if m(q, "Play", lang) and not self._is_play_request(q, lang):
             return OCPControlIntent.PLAY
         return None
+
+    def _ends_in_off_particle(self, query: str, lang: str) -> bool:
+        """True for a media object with a split "off" verb ("turn the TV off")."""
+        words = query.strip(" .!?").split()
+        return (len(words) > 1 and
+                self._match(words[-1], "ctrl_stop_particle", lang) and
+                self._has_media_object(" ".join(words[:-1]), lang))
 
     def _explicit_seek_back(self, q: str, lang: str) -> bool:
         """True when an *unambiguous* rewind cue (not just "go back") fired."""

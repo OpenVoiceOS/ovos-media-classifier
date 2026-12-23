@@ -201,6 +201,76 @@ class TestWeakControlPhrases(unittest.TestCase):
                                  OCPDomain.OCP_CONTROL)
 
 
+TV_OFF = [
+    ("en-us", "turn off the tv"),
+    ("en-us", "turn the tv off"),
+    ("da-dk", "sluk fjernsynet"),
+    ("de-de", "schalte das Fernsehen aus"),
+    ("de-de", "TV ausschalten"),
+    ("es-es", "apaga la televisión"),
+    ("ca-es", "apaga la televisió"),
+    ("gl-es", "apaga a televisión"),
+    ("fr-fr", "éteins la télévision"),
+    ("it-it", "spegni la televisione"),
+    ("nl-nl", "zet de tv uit"),
+    ("nl-nl", "kun je de televisie uitzetten"),
+    ("pt-pt", "desliga a televisão"),
+    ("pt-br", "desligue a televisão"),
+]
+
+
+class TestTurnOffTheTV:
+    """A request to turn the TV off never starts playback."""
+
+    @pytest.mark.parametrize("lang, utterance", TV_OFF)
+    def test_tv_off_is_a_stop(self, lang, utterance):
+        result = KeywordMediaClassifier().classify_full(utterance, lang)
+        assert result.domain is OCPDomain.OCP_CONTROL
+        assert result.control_intent is OCPControlIntent.STOP
+
+    @pytest.mark.parametrize("lang, utterance", [
+        ("fr-fr", "éteins la lumière"),
+        ("es-es", "apaga la luz"),
+        ("ca-es", "apaga el llum"),
+        ("gl-es", "apaga a luz"),
+        ("it-it", "spegni la luce"),
+        ("pt-pt", "desliga a luz"),
+        ("pt-br", "desligue a luz"),
+        ("nl-nl", "zet het licht uit"),
+        ("de-de", "schalte das Licht aus"),
+        ("en-us", "turn the lights off"),
+    ])
+    def test_light_off_stays_outside_media(self, lang, utterance):
+        result = KeywordMediaClassifier().classify_full(utterance, lang)
+        assert result.domain is OCPDomain.NOT_OCP
+
+    @pytest.mark.parametrize("lang, utterance", [
+        ("en-us", "turn on the tv"),
+        ("da-dk", "tænd fjernsynet"),
+        ("de-de", "schalte das Fernsehen ein"),
+        ("es-es", "enciende la televisión"),
+        ("ca-es", "encén la televisió"),
+        ("gl-es", "acende a televisión"),
+        ("fr-fr", "allume la télévision"),
+        ("it-it", "accendi la televisione"),
+        ("nl-nl", "zet de tv aan"),
+        ("pt-pt", "liga a televisão"),
+        ("pt-br", "ligue a televisão"),
+    ])
+    def test_tv_on_stays_a_play_request(self, lang, utterance):
+        result = KeywordMediaClassifier().classify_full(utterance, lang)
+        assert (result.domain, result.media_type) == (OCPDomain.OCP_PLAY, MediaType.TV)
+
+    @pytest.mark.parametrize("lang, utterance", [
+        ("nl-nl", "speel muziek uit de jaren tachtig"),
+        ("de-de", "spiel Musik aus den Achtzigern"),
+        ("de-de", "Musik aus Italien"),
+    ])
+    def test_particle_before_the_last_word_is_a_preposition(self, lang, utterance):
+        result = KeywordMediaClassifier().classify_full(utterance, lang)
+        assert result.domain is OCPDomain.OCP_PLAY
+
+
 class TestPunctuationCannotBypassTheContentFilter(unittest.TestCase):
     """Matching folds punctuation, so an infix hyphen/dot is not a disguise."""
 
