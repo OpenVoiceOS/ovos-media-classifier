@@ -52,6 +52,29 @@ class TestIoTNegativeEvidence(unittest.TestCase):
                 self.assertEqual(self.clf.classify_domain(utt, lang),
                                  (OCPDomain.NOT_OCP, 0.0))
 
+    def test_a_verb_for_everything_is_not_a_radio_verb(self):
+        # "pon el" is "put the" and "metti su" is "put on", for a glass or the
+        # coffee as for a song
+        for utt, lang in (("pon el vaso en la mesa", "es-es"),
+                          ("pon el volumen al 50", "es-es"),
+                          ("pon el horno a 180 grados", "es-es"),
+                          ("pon el despertador a las siete", "es-es"),
+                          ("metti su il caffè", "it-it"),
+                          ("metti su l'acqua per la pasta", "it-it")):
+            with self.subTest(utt):
+                self.assertEqual(self.clf.classify(utt, lang),
+                                 (MediaType.GENERIC, 0.0))
+                self.assertFalse(self.clf.is_ocp_query(utt, lang)[0])
+
+    def test_the_media_word_after_that_verb_is_enough(self):
+        for utt, lang, media_type in (
+                ("pon el podcast de historia", "es-es", MediaType.PODCAST),
+                ("pon el audiolibro del quijote", "es-es", MediaType.AUDIOBOOK),
+                ("sintoniza la cadena ser", "es-es", MediaType.RADIO),
+                ("metti su radio deejay", "it-it", MediaType.RADIO)):
+            with self.subTest(utt):
+                self.assertEqual(self.clf.classify(utt, lang)[0], media_type)
+
     def test_an_unambiguous_media_verb_outranks_the_iot_word(self):
         # a play request over an IoT-sounding object is still a play request
         for utt in ("play doorbell sounds", "play fan noise"):
