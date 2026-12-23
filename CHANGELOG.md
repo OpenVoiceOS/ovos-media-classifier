@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.2.9a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.9a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.8a1...0.2.9a1)
+
+**Merged pull requests:**
+
+- fix: "pon el" and "metti su" are not radio verbs [\#103](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/103) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix\(locale\): translated comic, audiobook, series and news keywords [\#98](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/98) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
+## [0.2.8a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.8a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.7a1...0.2.8a1)
+
 ## [0.2.7a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.7a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.6a1...0.2.7a1)
