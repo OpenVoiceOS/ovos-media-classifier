@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.7a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.7a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.6a1...0.2.7a1)
+
+**Merged pull requests:**
+
+- fix: accept each mediavocab version from the floor up [\#102](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/102) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- fix: a request to turn the TV off is a stop, not a play request [\#101](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/101) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.6a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.6a1) (2026-12-23)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.5a2...0.2.6a1)
