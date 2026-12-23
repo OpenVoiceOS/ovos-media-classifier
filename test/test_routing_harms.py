@@ -99,11 +99,17 @@ class TestPlayVerbGameCollision(unittest.TestCase):
         mt, _ = self.clf.classify("spil noget musik", "da-dk")
         self.assertNotEqual(mt, MediaType.GAME)
 
+    def test_nb_play_verb_not_game(self):
+        # Norwegian "spill" is both the play verb and "game", like Danish "spil"
+        mt, _ = self.clf.classify("spill litt musikk", "nb-no")
+        self.assertNotEqual(mt, MediaType.GAME)
+
     def test_real_game_requests_still_route_to_game(self):
         for utt, lang in [("play a game", "en-us"), ("launch the game", "en-us"),
                           ("spiel ein spiel", "de-de"),
                           ("spiele ein videospiel", "de-de"),
-                          ("spil et spil", "da-dk")]:
+                          ("spil et spil", "da-dk"),
+                          ("spill et spill", "nb-no")]:
             with self.subTest(utt=utt):
                 mt, _ = self.clf.classify(utt, lang)
                 self.assertEqual(mt, MediaType.GAME,
