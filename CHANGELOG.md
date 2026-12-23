@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.6a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.6a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.5a2...0.2.6a1)
+
+**Merged pull requests:**
+
+- fix: accept mediavocab 2 [\#95](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/95) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+- ci: publish the alpha when a fork pull request is merged [\#92](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/92) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.5a2](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.5a2) (2026-12-22)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.5a1...0.2.5a2)
