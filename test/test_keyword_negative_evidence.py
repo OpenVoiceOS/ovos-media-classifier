@@ -60,6 +60,7 @@ class TestIoTNegativeEvidence(unittest.TestCase):
                           ("pon el horno a 180 grados", "es-es"),
                           ("pon el despertador a las siete", "es-es"),
                           ("metti su il caffè", "it-it"),
+                          ("metti su l'acqua", "it-it"),
                           ("metti su l'acqua per la pasta", "it-it")):
             with self.subTest(utt):
                 self.assertEqual(self.clf.classify(utt, lang),
@@ -71,6 +72,11 @@ class TestIoTNegativeEvidence(unittest.TestCase):
                 ("pon el podcast de historia", "es-es", MediaType.PODCAST),
                 ("pon el audiolibro del quijote", "es-es", MediaType.AUDIOBOOK),
                 ("sintoniza la cadena ser", "es-es", MediaType.RADIO),
+                ("pon el 98.5 fm", "es-es", MediaType.RADIO),
+                ("pon el dial 98.5", "es-es", MediaType.RADIO),
+                ("pon la emisora de rock", "es-es", MediaType.RADIO),
+                ("metti su rtl 102.5", "it-it", MediaType.RADIO),
+                ("metti su 102.5 fm", "it-it", MediaType.RADIO),
                 ("metti su radio deejay", "it-it", MediaType.RADIO)):
             with self.subTest(utt):
                 self.assertEqual(self.clf.classify(utt, lang)[0], media_type)
