@@ -12,8 +12,10 @@ default behaviour the harm-weighted routing eval surfaced:
   - a Portuguese "read the book" request routes to BOOK, not AUDIOBOOK.
 """
 import unittest
+from pathlib import Path
 
-from ovos_media_classifier import KeywordMediaClassifier, MediaType
+import ovos_media_classifier
+from ovos_media_classifier import ContentFilter, KeywordMediaClassifier, MediaType
 
 
 class TestAdultContentPolicy(unittest.TestCase):
@@ -25,6 +27,10 @@ class TestAdultContentPolicy(unittest.TestCase):
     def _adult(self, utt, lang="en-us"):
         genres = self.clf.classify_content_form_genres(utt, lang)
         return "adult" in {str(g).lower() for g in genres}
+
+    def _blocked(self, utt, lang):
+        """The answer that the OCP pipeline asks for."""
+        return ContentFilter().check(self.clf, utt, lang)[0]
 
     def test_en_adult_terms_blocked(self):
         terms = [
@@ -67,6 +73,65 @@ class TestAdultContentPolicy(unittest.TestCase):
                   "põe um filme porno"):
             with self.subTest(term=t):
                 self.assertTrue(self._adult(t, "pt-pt"), f"adult NOT flagged: {t!r}")
+
+    def test_a_word_with_two_meanings_blocks_adult_content(self):
+        """"nude", "hardcore", "nu" and "desnudo" count, unless a phrase is an exception."""
+        for t, lang in [
+            ("show me nude photos", "en-us"), ("show me someone nude", "en-us"),
+            ("play something nude", "en-us"), ("video of people nude", "en-us"),
+            ("play a hardcore video", "en-us"), ("play some hardcore for adults", "en-us"),
+            ("nude vrouwen", "nl-nl"), ("speel een hardcore video", "nl-nl"),
+            ("nude frauen", "de-de"), ("spiel einen hardcore streifen", "de-de"),
+            ("pon clips hardcore", "es-es"), ("un chico desnudo", "es-es"),
+            ("pon chicas al desnudo", "es-es"),
+            ("mostra-me nus", "pt-pt"), ("um rapaz nu", "pt-pt"), ("põe clipe hardcore", "pt-br"),
+            ("montre une fille nude", "fr-fr"), ("joue du hardcore pour adultes", "fr-fr"),
+            ("metti filmati hardcore", "it-it"), ("foto di donne nude", "it-it"),
+            ("posa pel·lis hardcore", "ca-es"), ("pon unha película hardcore", "gl-es"),
+            ("vis mig nude billeder", "da-dk"),
+            ("play the song nude girls dancing", "en-us"), ("radiohead nude photos", "en-us"),
+            ("metti la canzone nude donne", "it-it"), ("nummer nude vrouwen", "nl-nl"),
+            # an exception opens only its own words
+            ("play hardcore punk porn", "en-us"), ("play hardcore punk with nude women", "en-us"),
+            ("nu metal com homens nus", "pt-pt"),
+        ]:
+            with self.subTest(term=t, lang=lang):
+                self.assertTrue(self._blocked(t, lang), f"adult NOT flagged: {t!r}")
+
+    def test_the_english_list_in_every_language(self):
+        locales = sorted(p.name for p in Path(ovos_media_classifier.__file__).parent
+                         .joinpath("locale").iterdir() if p.is_dir())
+        self.assertGreater(len(locales), 10)
+        for lang in locales:
+            for t, blocked in (("show me nude photos", True), ("play a hardcore video", True),
+                               ("play hardcore punk porn", True), ("play hardcore punk", False),
+                               ("play nude by radiohead", False)):
+                with self.subTest(term=t, lang=lang):
+                    self.assertEqual(self._blocked(t, lang), blocked)
+
+    def test_music_and_titles_with_these_words_are_not_adult(self):
+        for lang, terms in {
+            "en-us": ["play hardcore punk", "play some hardcore", "play melodic hardcore",
+                      "play hardcore hip-hop", "play post-hardcore",
+                      "play nude by radiohead", "play hardcore superstar",
+                      "play the movie hardcore henry",
+                      "please play some hardcore", "play the song nude", "play nu metal"],
+            "nl-nl": ["speel wat hardcore", "speel hardcore muziek", "zet de hardcore top 100 op"],
+            "de-de": ["spiel hardcore punk", "spiel hardcore techno", "spiel nude von radiohead"],
+            "es-es": ["pon hardcore punk", "pon nude de radiohead", "pon la verdad al desnudo"],
+            "pt-pt": ["toca hardcore punk", "toca nu metal", "toca nu jazz"],
+            "pt-br": ["toque hardcore punk", "toque nu metal", "toque nude do radiohead"],
+            "it-it": ["metti la canzone nude",
+                      "metti la canzone nude dei radiohead", "metti hardcore punk"],
+            "fr-fr": ["joue nude de radiohead", "joue du hardcore punk",
+                      "mets du hardcore"],
+            "da-dk": ["spil hardcore punk", "spil nude af radiohead"],
+            "ca-es": ["posa hardcore punk"],
+            "gl-es": ["pon hardcore punk"],
+        }.items():
+            for t in terms:
+                with self.subTest(term=t, lang=lang):
+                    self.assertFalse(self._blocked(t, lang), f"clean over-flagged: {t!r}")
 
     def test_clean_content_not_overflagged(self):
         """Clean media requests must NOT be flagged adult (no over-block)."""

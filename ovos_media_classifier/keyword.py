@@ -82,7 +82,9 @@ _LOCALE_DIR = os.path.join(os.path.dirname(__file__), "locale")
 
 # Blocklist vocabularies. Matched against the union of the configured language
 # and en-us, because a partial locale list must not shadow the en-us list.
-_SAFETY_VOCABS = frozenset({"AdultKeyword", "HentaiKeyword"})
+_SAFETY_VOCABS = frozenset({"AdultKeyword", "AdultKeywordException",
+                            "AdultKeywordExceptionEnd", "AdultKeywordExceptionWhole",
+                            "HentaiKeyword"})
 
 
 def _fold(text: str) -> str:
@@ -200,13 +202,30 @@ class _VocMatcher:
         # Longest-first so the alternation prefers the most specific phrase.
         sorted_phrases = sorted(normalized, key=len, reverse=True)
         alternation = "|".join(re.escape(p) for p in sorted_phrases)
-        return re.compile(rf"\b(?:{alternation})\b", re.IGNORECASE)
+        # "<vocab>Exception.voc" has phrases that hold a word of the vocabulary with
+        # another meaning ("nu metal"). They come first, so they consume that word.
+        # A phrase of "...End.voc" counts only at the end of the query ("the song
+        # nude", not "the song nude girls"), one of "...Whole.voc" only as all of it.
+        exceptions = []
+        for kind, pattern in (("Exception", "(?:%s)"),
+                              ("ExceptionEnd", r"(?:%s)(?=\s*$)"),
+                              ("ExceptionWhole", r"^(?:%s)(?=\s*$)")):
+            words = {_fold(p) for p in self._voc_phrases(vocab_name + kind, lang)} - {""}
+            if words:
+                exceptions.append(pattern % "|".join(re.escape(w) for w in words))
+        excepted = "|".join(exceptions) or "(?!)"
+        return re.compile(rf"\b(?:(?P<exception>{excepted})|(?:{alternation}))\b",
+                          re.IGNORECASE)
+
+    @staticmethod
+    def _found(rx: re.Pattern, text: str) -> bool:
+        return any(m["exception"] is None for m in rx.finditer(_fold(text)))
 
     def match(self, phrase: str, vocab_name: str, lang: str) -> bool:
         rx = self._voc_regex(vocab_name, lang.lower())
         if not rx:
             return False
-        if rx.search(_fold(phrase)):
+        if self._found(rx, phrase):
             return True
         # spec-tools turns a mark between words into a space ("play.porn" reads
         # "play porn") but a keyword split by a mark ("p.orn") needs the mark
@@ -215,7 +234,7 @@ class _VocMatcher:
         for join in _JOINS:
             joined = join.sub("", phrase)
             if joined not in tried:
-                if rx.search(_fold(joined)):
+                if self._found(rx, joined):
                     return True
                 tried.add(joined)
         return False
@@ -398,6 +417,7 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         self._blacklist = tuple(
             sorted((_fold(w) for w in blacklist if w),
                    key=len, reverse=True))
+        self._host_owns_locale = voc_match_func is not None
         if voc_match_func is not None:
             self._voc_match = voc_match_func
         else:
@@ -420,7 +440,7 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         # A host that supplies voc_match_func owns the locale files, so the
         # union in _VocMatcher does not run. Ask the host for en-us too. This
         # holds only when the host has an en-us locale.
-        if vocab in _SAFETY_VOCABS and lang.lower() != "en-us":
+        if self._host_owns_locale and vocab in _SAFETY_VOCABS and lang.lower() != "en-us":
             return bool(self._voc_match(phrase, vocab, lang="en-us"))
         return False
 
