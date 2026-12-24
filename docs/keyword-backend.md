@@ -1,0 +1,145 @@
+# Keyword backend
+
+<!-- agent-hint
+covers: the rules, confidence values and languages of the default backend
+source: ovos_media_classifier/keyword.py, ovos_media_classifier/constants.py, ovos_media_classifier/locale
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/classification-model.md, docs/content-filtering.md
+-->
+
+The keyword backend is the default. It reads the words of a request and compares them with the `.voc` files of the language. It runs without a model file and without a network.
+
+## Example
+
+```python
+from ovos_media_classifier import KeywordMediaClassifier
+
+clf = KeywordMediaClassifier()
+
+clf.classify_domain("pause the music", "en-us")    # OCPDomain.OCP_CONTROL
+clf.classify_control("pause the music", "en-us")   # OCPControlIntent.PAUSE
+clf.classify_domain("play some jazz", "en-us")     # OCPDomain.OCP_PLAY
+```
+
+## Matching
+
+A word of a `.voc` file matches a whole word of the request. The match ignores case, diacritics and punctuation.
+
+The backend reads the folder of the language tag. Without that folder, `ovos-spec-tools` selects a folder of a close language, if one exists. When the folder has no word list of a name, the backend reads the `en-us` list. The adult and hentai lists are different: the backend reads the list of the language and the `en-us` list together.
+
+## Domain
+
+The backend applies these rules to select `ocp_play`, `ocp_control` or `not_ocp`:
+
+| Request | Domain |
+|---|---|
+| a smart-home object, with no media word, play request or strong control word | `not_ocp` |
+| a question about the media that plays, such as "what song is this" | `not_ocp` |
+| a media word or a play request, and no control word | `ocp_play` |
+| a play request with a control word other than play or resume | `ocp_play` |
+| a control word, and no new play request | `ocp_control` |
+| none of these | `not_ocp` |
+
+The backend finds a question when a question word is followed directly by a media word. A preposition can come before the question word. A phrase of `question_meaning.voc` at the start also makes a question.
+
+A verb from `VerbVideo`, `VerbAudio`, `VerbTune`, `VerbGame` or `VerbRead` keeps the request, so "which movies can I watch" is `ocp_play`. A phrase about the present cancels this, so "what movie am I watching" is `not_ocp`.
+
+"Turn off the lights" has a smart-home object and a weak control word, so it is `not_ocp`. A media word alone makes a play request: see [issue 104](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/104).
+
+## Control actions
+
+The backend checks the control word lists in this order, and the first match wins.
+
+| Word list | Action |
+|---|---|
+| `CtrlShuffle` | `shuffle` |
+| `CtrlRepeat` | `repeat` |
+| `CtrlPause` | `pause` |
+| `CtrlStop` | `stop` |
+| `CtrlStopWeak` | `stop` |
+| `CtrlResume` | `resume` |
+| `CtrlSeekBackward` | `seek_backward` |
+| `CtrlSeekForward` | `seek_forward` |
+| `CtrlNext` | `next` |
+| `CtrlPrev` | `prev` |
+| `CtrlLoadGame` | `load_game` |
+| `CtrlSaveGame` | `save_game` |
+| `CtrlOpen` | `open` |
+| `CtrlLike` | `like_song` |
+
+These rules change the result:
+
+- A `CtrlStopWeak` phrase, such as "quiet", counts only when it governs filler words or a media word.
+- A seek word list counts when the request has a duration, or when the `Explicit` list of that direction matches.
+- A split verb such as "turn the TV off" is `stop` when a media word comes before the particle.
+- A bare resume word is `resume`, and a bare play verb is `play`.
+- No word list gives `play_favorites`.
+
+## Media type
+
+The backend resolves the media type in three steps:
+
+1. The adult and hentai words come first. See the table below.
+2. Specific words come next, such as "podcast" or "audiobook". The order is in `_match_leaf_chain` of `keyword.py`.
+3. Without a specific word, the playback type and the structure give a default type.
+
+| Adult request | Media type | Genres |
+|---|---|---|
+| with a hentai, cartoon or anime word | `episodic_series` | `anime`, `adult` |
+| with an audio word | `music` | `adult` |
+| other | `movie` | `adult` |
+
+## Confidence
+
+| Constant | Value | When |
+|---|---|---|
+| `DEFAULT_KEYWORD_HIGH_CONFIDENCE` | 0.7 | a very specific word, such as "music video" or "short film" |
+| `DEFAULT_KEYWORD_CONFIDENCE` | 0.6 | most media words, a control, or a play request with no media word |
+| `DEFAULT_KEYWORD_LOW_CONFIDENCE` | 0.4 | adult, comic and game words, and the default types |
+
+A request that names a smart-home object and media keeps half of its confidence.
+
+## Other axes
+
+The backend reads the content form, the programme format, the accessibility assets and the picture format from word lists. It never gives a variant.
+
+## Languages
+
+The counts are the files in `ovos_media_classifier/locale/<folder>/`. The dataset templates are for [training](dataset.md) only.
+
+| Tag | Folder | Word lists | Dataset templates |
+|---|---|---|---|
+| pt-PT | `pt-pt` | 63 | 34 |
+| pt-BR | `pt-br` | 59 | 0 |
+| es-CO | no folder | 0 | 0 |
+| fr-FR | `fr-fr` | 61 | 34 |
+| it-IT | `it-it` | 61 | 34 |
+| de-DE | `de-de` | 65 | 34 |
+| nl-NL | `nl-nl` | 67 | 34 |
+| da-DK | `da-dk` | 90 | 34 |
+| kab | `kab` | 1 | 0 |
+| hi-IN | no folder | 0 | 0 |
+| bn-IN | no folder | 0 | 0 |
+| mwr | no folder | 0 | 0 |
+| ca-ES | `ca-es` | 57 | 0 |
+| en-US | `en-us` | 88 | 34 |
+| es-ES | `es-es` | 65 | 34 |
+| eu-ES | `eu-es` | 36 | 0 |
+| gl-ES | `gl-es` | 57 | 0 |
+| pl-PL | `pl-pl` | 22 | 0 |
+
+Kabyle has one word list, for audio description, so the other lists come from `en-us`.
+
+Known limits:
+
+- [issue 113](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/113): some Spanish control and radio requests are wrong.
+- [issue 99](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/99): the Danish word "tegneserie" has more than one meaning.
+- [issue 77](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/77): most languages have short adult word lists.
+
+## Use your own word matcher
+
+`KeywordMediaClassifier(voc_match_func=...)` calls your function in the place of the bundled files. The signature is `(phrase, vocab_name, *, lang) -> bool`. `KeywordMediaClassifier.from_locale_dir(path)` reads another `locale` folder.
+
+---
+[← Prev](backends.md) · [Home](index.md) · [Next →](stable-api.md)
