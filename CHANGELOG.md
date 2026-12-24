@@ -1,8 +1,20 @@
 # Changelog
 
+## [0.2.11a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.11a1) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.10a1...0.2.11a1)
+
+**Merged pull requests:**
+
+- fix: a question about the media that plays is not a play request [\#109](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/109) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.10a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.10a1) (2026-12-23)
 
-[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.8a1...0.2.10a1)
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.9a1...0.2.10a1)
+
+## [0.2.9a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.9a1) (2026-12-23)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.8a1...0.2.9a1)
 
 **Merged pull requests:**
 
