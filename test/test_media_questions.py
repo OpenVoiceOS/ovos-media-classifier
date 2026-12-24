@@ -22,6 +22,28 @@ QUESTIONS = [
     ("nl-nl", "welk kanaal is dit"),
     ("pt-br", "que música é essa"),
     ("pt-pt", "que música é esta"),
+    # the verb of the question is also a play verb
+    ("en-us", "what song is playing"),
+    ("fr-fr", "quelle chanson joue"),
+    ("de-de", "welches Lied spielt gerade"),
+    ("pt-pt", "que música está a tocar"),
+    # a verb of watching or hearing, about the present
+    ("en-us", "what movie am i watching"),
+    ("en-us", "what song am i listening to"),
+    ("ca-es", "quina cançó estic escoltant"),
+    ("de-de", "welches Lied höre ich"),
+    ("es-es", "qué canción estoy escuchando"),
+    ("fr-fr", "quelle chanson j'écoute"),
+    ("it-it", "che canzone sto ascoltando"),
+    ("pt-br", "que música estou ouvindo"),
+    ("pt-pt", "que música estou a ouvir"),
+    # a preposition before the question word
+    ("en-us", "on which channel is the news"),
+    ("nl-nl", "naar welke zender luister ik"),
+    ("de-de", "auf welchem Kanal läuft das"),
+    # the meaning of a word
+    ("es-es", "qué significa fm"),
+    ("es-es", "gira el dial del horno"),
 ]
 
 # a play verb, a verb of watching or hearing, or a title that starts with a
@@ -35,6 +57,11 @@ REQUESTS = [
     ("fr-fr", "joue quelle chanson tu veux", None),
     ("nl-nl", "welke films kan ik kijken", MediaType.MOVIE),
     ("nl-nl", "zet een andere zender op", MediaType.TV),
+    ("pt-pt", "toca que mulher é essa", None),
+    ("pt-pt", "toca que música é essa", None),
+    ("en-us", "play which song is it", None),
+    ("fr-fr", "quel film je peux regarder", MediaType.MOVIE),
+    ("es-es", "pon el dial 98.5", MediaType.RADIO),
 ]
 
 
@@ -82,3 +109,11 @@ def test_dutch_next_and_previous_are_controls(classifier, utterance, action):
 ])
 def test_dutch_next_with_a_title_stays_a_play_request(classifier, request_text):
     assert classifier.classify_domain(request_text, "nl-nl")[0] == OCPDomain.OCP_PLAY
+
+
+@pytest.mark.parametrize("utterance", [
+    "cambia de emisora", "siguiente emisora", "siguiente canción", "saltar canción", "next",
+])
+def test_spanish_next_is_a_control(classifier, utterance):
+    assert classifier.classify_domain(utterance, "es-es")[0] == OCPDomain.OCP_CONTROL
+    assert classifier.classify_control(utterance, "es-es") == OCPControlIntent.NEXT
