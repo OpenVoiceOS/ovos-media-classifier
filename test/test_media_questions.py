@@ -118,6 +118,8 @@ def test_dutch_next_with_a_title_stays_a_play_request(classifier, request_text):
 @pytest.mark.parametrize("utterance", [
     "cambia de emisora", "siguiente emisora", "siguiente canción", "saltar canción", "next",
     "pon la siguiente canción", "siguiente película", "siguiente canción por favor",
+    "siguiente canción de la lista", "pon la siguiente canción de la lista de reproducción",
+    "siguiente canción de la playlist", "siguiente canción de la cola",
 ])
 def test_spanish_next_is_a_control(classifier, utterance):
     assert classifier.classify_domain(utterance, "es-es")[0] == OCPDomain.OCP_CONTROL
