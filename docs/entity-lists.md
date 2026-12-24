@@ -28,7 +28,7 @@ clf.classify("play radiohead", "en-us")    # MediaType.MUSIC with confidence 0.6
 
 ## Results
 
-A matched entity gives its media type with confidence 0.6, and the domain `ocp_play`. Without a match the result is `generic` and `not_ocp`. The backend has no control actions. When more than one entity matches, the order of `_MEDIA_TYPE_PRIORITY` in `ahocorasick.py` selects one. The genres come from the matched labels.
+A matched entity gives its media type with confidence 0.6, and the domain `ocp_play`. Without a match the result is `generic` and `not_ocp`. The backend has no control actions. When more than one entity matches, the order of `_MEDIA_TYPE_PRIORITY` in `ahocorasick.py` selects one. The genres come from the matched labels of the selected type. A matched label of another type adds no genre.
 
 This command prints the labels:
 

@@ -26,7 +26,9 @@ clf.classify_domain("play some jazz", "en-us")     # OCPDomain.OCP_PLAY
 
 A word of a `.voc` file matches a whole word of the request. The match ignores case, diacritics and punctuation.
 
-The backend reads the folder of the language tag. Without that folder, `ovos-spec-tools` selects a folder of a close language, if one exists. When the folder has no word list of a name, the backend reads the `en-us` list. The adult and hentai lists are different: the backend reads the list of the language and the `en-us` list together.
+The backend reads the folder of the language tag. Without that folder, `ovos-spec-tools` selects a folder of a close language, if one exists. When the folder has no word list of a name, the backend reads the `en-us` list. The adult, hentai and adult exception lists are different: the backend reads the list of the language and the `en-us` list together.
+
+Some phrases hold an adult word with a different meaning, such as "hardcore punk". The `AdultKeywordException*.voc` files list them, and the adult word does not count inside such a phrase. A phrase of `AdultKeywordExceptionEnd.voc` counts only at the end of the request. A phrase of `AdultKeywordExceptionWhole.voc` counts only when it is the whole request.
 
 ## Domain
 
@@ -38,7 +40,7 @@ The backend applies these rules to select `ocp_play`, `ocp_control` or `not_ocp`
 | a question about the media that plays, such as "what song is this" | `not_ocp` |
 | a media word or a play request, and no control word | `ocp_play` |
 | a play request with a control word other than play or resume | `ocp_play` |
-| a control word, and no new play request | `ocp_control` |
+| a control word with no play request, or a `resume` action with or without one | `ocp_control` |
 | none of these | `not_ocp` |
 
 The backend finds a question when a question word is followed directly by a media word. A preposition can come before the question word. A phrase of `question_meaning.voc` at the start also makes a question.
@@ -73,7 +75,7 @@ These rules change the result:
 - A `CtrlStopWeak` phrase, such as "quiet", counts only when it governs filler words or a media word.
 - A seek word list counts when the request has a duration, or when the `Explicit` list of that direction matches.
 - A split verb such as "turn the TV off" is `stop` when a media word comes before the particle.
-- A bare resume word is `resume`, and a bare play verb is `play`.
+- After the word lists, a word of `Resume.voc` anywhere in the request is `resume`. A play verb of one word, alone, is `play`.
 - No word list gives `play_favorites`.
 
 ## Media type
@@ -110,23 +112,23 @@ The counts are the files in `ovos_media_classifier/locale/<folder>/`. The datase
 
 | Tag | Folder | Word lists | Dataset templates |
 |---|---|---|---|
-| pt-PT | `pt-pt` | 63 | 34 |
-| pt-BR | `pt-br` | 59 | 0 |
+| pt-PT | `pt-pt` | 65 | 34 |
+| pt-BR | `pt-br` | 61 | 0 |
 | es-CO | no folder | 0 | 0 |
-| fr-FR | `fr-fr` | 61 | 34 |
-| it-IT | `it-it` | 61 | 34 |
-| de-DE | `de-de` | 65 | 34 |
-| nl-NL | `nl-nl` | 67 | 34 |
-| da-DK | `da-dk` | 90 | 34 |
+| fr-FR | `fr-fr` | 63 | 34 |
+| it-IT | `it-it` | 63 | 34 |
+| de-DE | `de-de` | 67 | 34 |
+| nl-NL | `nl-nl` | 70 | 34 |
+| da-DK | `da-dk` | 92 | 34 |
 | kab | `kab` | 1 | 0 |
 | hi-IN | no folder | 0 | 0 |
 | bn-IN | no folder | 0 | 0 |
 | mwr | no folder | 0 | 0 |
-| ca-ES | `ca-es` | 57 | 0 |
-| en-US | `en-us` | 88 | 34 |
-| es-ES | `es-es` | 65 | 34 |
+| ca-ES | `ca-es` | 59 | 0 |
+| en-US | `en-us` | 91 | 34 |
+| es-ES | `es-es` | 67 | 34 |
 | eu-ES | `eu-es` | 36 | 0 |
-| gl-ES | `gl-es` | 57 | 0 |
+| gl-ES | `gl-es` | 59 | 0 |
 | pl-PL | `pl-pl` | 22 | 0 |
 
 Kabyle has one word list, for audio description, so the other lists come from `en-us`.

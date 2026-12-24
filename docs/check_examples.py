@@ -224,7 +224,7 @@ servers = [e.value for e in assigned("ovos_media_classifier/entities.py", "_MEDI
 listed = re.search(r"The media servers are (.*?)\. The loaders", page("entity-lists.md")).group(1)
 check("media servers", re.findall(r"`(\w+)`", listed), servers)
 size = assigned("ovos_media_classifier/gazetteer.py", "DEFAULT_TOP_N").value
-check("gazetteer size", f"loads {size} titles for each type" in page("embedding-router.md"), True)
+check("gazetteer size", f"loads at most {size} titles for each type" in page("embedding-router.md"), True)
 
 
 # names that the Python examples import

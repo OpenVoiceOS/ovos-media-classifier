@@ -47,7 +47,7 @@ The domain, the control word and the genres always come from the keyword backend
 
 ## Title list
 
-The package ships a list of common titles, the gazetteer. The router loads 1000 titles for each type. A title that is in more than one type gives `generic`. The list has no adult titles. `media_classifier_gazetteer_size` changes the number, and a value of 0 or less loads all of them. Matching time grows with the number of titles.
+The package ships a list of common titles, the gazetteer. The router loads at most 1000 titles for each type. It gets no answer from the list for a title that is in more than one type. The list has no adult titles. `media_classifier_gazetteer_size` sets a different maximum. The bundled list holds 1000 titles for each type, so a larger value, 0 or a negative value loads the whole list. Matching time grows with the number of titles.
 
 `build_gazetteer(entities_dir, top_n)` builds a list from the entity CSV files of [training](dataset.md).
 
@@ -57,7 +57,7 @@ The package ships a list of common titles, the gazetteer. The router loads 1000 
 
 ## Limits
 
-The hybrid uses the base `classify_full`, so a control request gets no `control_intent`. Call `classify_control` for it. The hybrid does not pass the content form, programme format, accessibility and picture format of the keyword backend, so `to_signals` leaves them empty.
+The hybrid uses the base `classify_full`, so a control request gets `control_intent` only when `player_status` has an active session, which is playing or paused. Call `classify_control` for it in the other cases. The hybrid does not pass the content form, programme format, accessibility and picture format of the keyword backend, so `to_signals` leaves them empty.
 
 ---
 [← Prev](entity-lists.md) · [Home](index.md) · [Next →](model.md)

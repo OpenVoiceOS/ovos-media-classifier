@@ -49,11 +49,11 @@ python -m training.build_dataset                 # data/release
 | entity features | `ner_` columns, set where a template slot was filled |
 | provenance | `template_id`, `template`, `n_slots`, `entity_labels`, `slot_values`, `asr_noise` |
 
-`genres`, `entity_labels` and `slot_values` are JSON strings.
+`genres`, `content_form_genres`, `content_genres`, `accessibility`, `picture_format`, `entity_labels` and `slot_values` are JSON strings.
 
 ## Templates
 
-The templates are `.intent` files in `ovos_media_classifier/locale/<lang>/dataset/`, one file for each label. The shared openers are `.voc` files in the folder of the language. No script rewrites them. Add a sentence or a language by editing these files.
+The templates are `.intent` files in `ovos_media_classifier/locale/<lang>/dataset/`, one file for each label. The shared openers are `.voc` files in the folder of the language. `training/generate_agentpipe_templates.py` can append `en-us` sentences to the `.intent` files. To add a sentence, edit these files. To add a language, add its files and give its tag to `--langs`. The default languages do not include `da-dk`, which has templates.
 
 ---
 [← Prev](extending.md) · [Home](index.md) · [Next →](data-sources.md)

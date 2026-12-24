@@ -55,11 +55,11 @@ A `blocked_genres` list replaces the default. When the list does not hold `adult
 The filter blocks only what the backend reports.
 
 - The keyword backend reports `adult` from its word lists.
-- The [entity matching backend](entity-lists.md) reports it only for a matched adult entity.
+- The [entity matching backend](entity-lists.md) reports it only when a matched adult entity gives the selected media type.
 - The embedding router alone, with `media_classifier_embedding_router_hybrid` set to `False`, reports no genres. Keep the hybrid when you use the filter.
 - A plugin that does not override `classify_genres` reports none.
 
-The word lists do not cover every language and spelling. See issues [77](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/77), [79](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/79), [88](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/88), [76](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/76) and [114](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/114).
+The word lists do not cover every language and spelling. See issues [77](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/77), [79](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/79), [88](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/88) and [114](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/114).
 
 ---
 [← Prev](contextual-classification.md) · [Home](index.md) · [Next →](entity-lists.md)

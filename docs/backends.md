@@ -44,6 +44,8 @@ The factory takes only the dict that you give it. It does not read `mycroft.conf
 
 The prereleases of `ovos-ocp-pipeline-plugin` read one block from `mycroft.conf`. That block is `intents.ovos-ocp-pipeline-plugin.media_classifier` when it exists. Otherwise it is the whole `intents.ovos-ocp-pipeline-plugin` block. Put all the keys of this page and of [content filtering](content-filtering.md) in the same block.
 
+The pipeline also reads `allow_adult_content` and `media_content_filter` at the top level of `mycroft.conf`, to tell the media providers which genres to block. Set these two keys in both places. The `media_content_filter.enabled` key does not change the list that the providers get.
+
 ```json
 {
   "intents": {
@@ -65,7 +67,7 @@ The prereleases of `ovos-ocp-pipeline-plugin` read one block from `mycroft.conf`
 | `media_classifier_embedding_router` | unset | embedding router | path of the router folder |
 | `media_classifier_embedding_router_hybrid` | `True` | embedding router | keyword rules first, the router for the rest |
 | `media_classifier_gazetteer` | `True` | embedding router | load the bundled list of titles |
-| `media_classifier_gazetteer_size` | `None` | embedding router | titles for each type. `None` means 1000 |
+| `media_classifier_gazetteer_size` | `None` | embedding router | highest number of titles for each type. `None` means 1000 |
 | `media_classifier_entity_library` | unset | embedding router | `{label: [titles]}` of your own library |
 | `media_classifier_online_metadatarr` | `False` | hybrid router | ask `metadatarr` on the network |
 | `media_classifier_online_timeout` | `4.0` | hybrid router | time limit for each query, in seconds |

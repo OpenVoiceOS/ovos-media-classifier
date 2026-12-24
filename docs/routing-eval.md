@@ -21,11 +21,11 @@ python -m benchmarks.routing_eval --only-keyword
 | Option | Effect |
 |---|---|
 | `--bundle <dir>` | also score this ONNX bundle |
-| `--only-keyword` | skip the ONNX bundles |
-| `--online` | also score the network layer, which calls the network |
+| `--only-keyword` | score only the keyword backend. It also ignores `--bundle` |
+| `--online` | also score the network layer, which calls the network. It needs a router folder, and `--only-keyword` turns it off |
 | `--latency-sweep` | print the request time for each size of the title list. It needs a router folder |
 
-Without `--only-keyword`, the script also scores the bundles that it finds below `data/models/`. It writes `benchmarks/routing_eval_results.md` and `benchmarks/routing_eval_results.json`. The files in the repository are the output of one run with bundles that the repository does not hold. Run the script to measure the code that you have.
+Without `--only-keyword`, the script also scores the ONNX bundles that it finds below `data/models/`, `data/models_text/`, `data/models_torch/` and `data/release/models/`. It scores the router folders below `data/models/` and `data/release/models/`. It writes `benchmarks/routing_eval_results.md` and `benchmarks/routing_eval_results.json`. The files in the repository are the output of one run with bundles that the repository does not hold. Run the script to measure the code that you have.
 
 ## Cases
 

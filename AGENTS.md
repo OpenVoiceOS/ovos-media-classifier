@@ -46,5 +46,5 @@ Some tests skip when a trained bundle or a training library is absent.
 - The keyword entry point in `pyproject.toml` has a test in `test/test_public_api.py`.
 - `test/test_public_api.py` checks that each name in `__all__` resolves.
 - Releases are automated. Do not edit `ovos_media_classifier/version.py`.
-- Branches: work from `dev`. The `master` branch holds stable releases.
+- Branches: work from `dev`. A push to `master` starts `publish_stable.yml`, which publishes a stable release.
 - Keep metadata in `pyproject.toml`. Add no lockfile.
