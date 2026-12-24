@@ -77,6 +77,7 @@ class TestAdultContentPolicy(unittest.TestCase):
             ("nude vrouwen", "nl-nl"), ("speel een hardcore video", "nl-nl"),
             ("nude frauen", "de-de"), ("spiel einen hardcore streifen", "de-de"),
             ("pon clips hardcore", "es-es"), ("un chico desnudo", "es-es"),
+            ("pon famosas al desnudo", "es-es"),
             ("mostra-me nus", "pt-pt"), ("um rapaz nu", "pt-pt"), ("põe clipe hardcore", "pt-br"),
             ("montre une fille nude", "fr-fr"), ("joue du hardcore pour adultes", "fr-fr"),
             ("metti filmati hardcore", "it-it"), ("foto di donne nude", "it-it"),
@@ -92,6 +93,7 @@ class TestAdultContentPolicy(unittest.TestCase):
     def test_music_and_titles_with_these_words_are_not_adult(self):
         for lang, terms in {
             "en-us": ["play hardcore punk", "play some hardcore", "play melodic hardcore",
+                      "play hardcore hip-hop", "play post-hardcore",
                       "play nude by radiohead", "play hardcore superstar",
                       "play the movie hardcore henry", "play nu metal"],
             "nl-nl": ["speel wat hardcore", "speel hardcore muziek", "zet de hardcore top 100 op"],
