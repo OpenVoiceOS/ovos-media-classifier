@@ -98,6 +98,46 @@ class TestAdultContentPolicy(unittest.TestCase):
             with self.subTest(term=t, lang=lang):
                 self.assertTrue(self._blocked(t, lang), f"adult NOT flagged: {t!r}")
 
+    def test_every_form_of_an_adult_word_is_blocked(self):
+        for lang, terms in {
+            "en-us": ["show me a sex video"],
+            "es-es": ["una chica desnuda", "pon chicas desnudas", "chicos desnudos",
+                      "cuentos eróticos", "películas eróticas",
+                      "pon hardcore punk con chicas desnudas"],
+            "pt-pt": ["mulher nua", "mostra-me mulheres nuas", "contos eróticos"],
+            "pt-br": ["mulheres nuas", "filmes eróticos", "histórias eróticas"],
+            "de-de": ["erotische filme", "ein erotisches hörbuch", "nackte frauen",
+                      "zeig mir einen nackten mann"],
+            "da-dk": ["erotiske film", "nøgne kvinder"],
+            "nl-nl": ["laat naakte vrouwen zien"],
+            "fr-fr": ["montre des femmes nues", "un homme nu"],
+            "it-it": ["una ragazza nuda", "uomini nudi"],
+            "ca-es": ["posa dones nues"],
+            "gl-es": ["mulleres núas"],
+        }.items():
+            for t in terms:
+                with self.subTest(term=t, lang=lang):
+                    self.assertTrue(self._blocked(t, lang), f"adult NOT flagged: {t!r}")
+
+    def test_titles_with_an_adult_word_are_allowed(self):
+        for lang, terms in {
+            "es-es": ["la maja desnuda", "pon la película la isla desnuda", "la ciudad desnuda",
+                      "la verdad desnuda", "con el alma desnuda", "pon desnuda de ricardo arjona",
+                      "el almuerzo desnudo", "el mono desnudo"],
+            "pt-pt": ["a maja nua", "o macaco nu", "o rei vai nu", "o festim nu"],
+            "pt-br": ["a verdade nua e crua", "almoço nu"],
+            "fr-fr": ["l'île nue", "le festin nu", "la vérité nue"],
+            "it-it": ["l'isola nuda", "il pasto nudo", "la città nuda"],
+            "ca-es": ["l'illa nua", "fer un nus"],
+            "gl-es": ["a illa núa"],
+            "de-de": ["die nackte kanone", "nackt unter wölfen"],
+            "nl-nl": ["de naakte waarheid"],
+            "da-dk": ["den nøgne sandhed"],
+        }.items():
+            for t in terms:
+                with self.subTest(term=t, lang=lang):
+                    self.assertFalse(self._blocked(t, lang), f"title blocked: {t!r}")
+
     def test_the_english_list_in_every_language(self):
         locales = sorted(p.name for p in Path(ovos_media_classifier.__file__).parent
                          .joinpath("locale").iterdir() if p.is_dir())
