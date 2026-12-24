@@ -658,17 +658,26 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
     def _is_media_question(self, query: str, lang: str) -> bool:
         """True for a question about the media that plays ("what song is this").
 
-        The question word is first and the media word follows it directly, so a
-        title such as "what we do in the shadows" is no question.  A play verb or
-        a verb of watching or hearing ("which movies can I watch") asks for media.
+        The question word is first, or second after a preposition, and the media
+        word follows it directly, so a title such as "what we do in the shadows" is
+        no question.  A play verb before the question word makes a request; one after
+        it is the verb of the question ("quelle chanson joue").  A verb of watching or
+        hearing asks for media ("which movies can I watch"), unless it is about the
+        present ("what movie am I watching").
         """
         words = query.split()
-        return (len(words) > 1 and
+        if self._match(" ".join(words[:2]), "question_meaning", lang):
+            return True
+        if len(words) > 2 and self._match(words[0], "question_preposition", lang):
+            words = words[1:]
+        if not (len(words) > 1 and
                 self._match(words[0], "question_which", lang) and
-                self._has_media_object(words[1], lang) and
+                self._has_media_object(words[1], lang)):
+            return False
+        return (self._match(query, "question_present", lang) or
                 not any(self._match(query, voc, lang)
-                        for voc in ("Play", "VerbVideo", "VerbAudio",
-                                    "VerbTune", "VerbGame", "VerbRead")))
+                        for voc in ("VerbVideo", "VerbAudio", "VerbTune",
+                                    "VerbGame", "VerbRead")))
 
     def _is_play_request(self, query: str, lang: str) -> bool:
         """True when a play-initiation verb (``Play.voc``) is followed by content.
