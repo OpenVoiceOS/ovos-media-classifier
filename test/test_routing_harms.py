@@ -68,6 +68,42 @@ class TestAdultContentPolicy(unittest.TestCase):
             with self.subTest(term=t):
                 self.assertTrue(self._adult(t, "pt-pt"), f"adult NOT flagged: {t!r}")
 
+    def test_a_word_with_two_meanings_blocks_adult_content(self):
+        """"nude" and "hardcore" with a word that makes the request adult content."""
+        for t, lang in [
+            ("show me nude photos", "en-us"), ("play a nude video", "en-us"),
+            ("show me nude women", "en-us"), ("play a hardcore video", "en-us"),
+            ("play hardcore movies", "en-us"), ("play hardcore xxx", "en-us"),
+            ("speel een hardcore video", "nl-nl"),
+            ("spiel einen hardcore film", "de-de"), ("spiel ein hardcore video", "de-de"),
+            ("pon un vídeo hardcore", "es-es"), ("pon una película hardcore", "es-es"),
+            ("fotos de un hombre desnudo", "es-es"),
+            ("põe um filme hardcore", "pt-pt"), ("põe um vídeo hardcore", "pt-br"),
+            ("mostra-me homens nus", "pt-pt"), ("um homem nu", "pt-br"),
+        ]:
+            with self.subTest(term=t, lang=lang):
+                self.assertTrue(self._adult(t, lang), f"adult NOT flagged: {t!r}")
+
+    def test_music_and_titles_with_these_words_are_not_adult(self):
+        for lang, terms in {
+            "en-us": ["play hardcore punk", "play some hardcore", "play melodic hardcore",
+                      "play nude by radiohead", "play hardcore superstar",
+                      "play the movie hardcore henry", "play nu metal"],
+            "nl-nl": ["speel wat hardcore", "speel hardcore muziek", "zet de hardcore top 100 op"],
+            "de-de": ["spiel hardcore punk", "spiel hardcore techno", "spiel nude von radiohead"],
+            "es-es": ["pon hardcore punk", "pon nude de radiohead", "pon la verdad al desnudo"],
+            "pt-pt": ["toca hardcore punk", "toca nu metal", "toca nu jazz"],
+            "pt-br": ["toque hardcore punk", "toque nu metal", "toque nude do radiohead"],
+            "it-it": ["metti la canzone nude", "metti hardcore punk"],
+            "fr-fr": ["joue nude de radiohead", "joue du hardcore punk"],
+            "da-dk": ["spil hardcore punk", "spil nude af radiohead"],
+            "ca-es": ["posa hardcore punk"],
+            "gl-es": ["pon hardcore punk"],
+        }.items():
+            for t in terms:
+                with self.subTest(term=t, lang=lang):
+                    self.assertFalse(self._adult(t, lang), f"clean over-flagged: {t!r}")
+
     def test_clean_content_not_overflagged(self):
         """Clean media requests must NOT be flagged adult (no over-block)."""
         for t, lang in [
