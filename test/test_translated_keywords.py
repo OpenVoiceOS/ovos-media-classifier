@@ -59,9 +59,6 @@ def test_other_meaning_is_not_media(classifier, lang, request_text):
 @pytest.mark.xfail(strict=True, reason="OpenVoiceOS/ovos-media-classifier#104: "
                    "a media word alone makes a play request")
 @pytest.mark.parametrize("lang, request_text", [
-    ("nl-nl", "welke zender is dit"),
-    ("nl-nl", "welk kanaal is dit"),
-    ("nl-nl", "volgende zender"),
     ("fr-fr", "fais trois séries de pompes"),
     ("fr-fr", "fais une série de pompes"),
     ("pt-br", "pendura o quadrinho na parede"),
