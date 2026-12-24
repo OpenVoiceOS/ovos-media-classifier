@@ -61,8 +61,11 @@ out of the way cleanly, not to mis-handle a non-media request.
 
 A question about the media that plays, _"what song is this"_, is `not_ocp` too.
 The keyword backend finds it when the sentence starts with a word of
-`question_which.voc` and a media word follows directly. A play verb, or a verb
-such as "watch", keeps the request: _"which movies can I watch"_ is `ocp_play`.
+`question_which.voc` and a media word follows directly. A preposition may come
+first. A play verb before the question word makes a request; after it, the play
+verb belongs to the question (_"quelle chanson joue"_). A verb such as "watch"
+keeps the request, so _"which movies can I watch"_ is `ocp_play`, unless a phrase of
+`question_present.voc` is in the sentence (_"what movie am I watching"_).
 
 ### Axis 1, Modality (`playback_type`) · *what physical type is it?*
 
