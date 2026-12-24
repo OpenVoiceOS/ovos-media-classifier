@@ -759,8 +759,10 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
             if voc_name.endswith("Weak") and not self._weak_control_ok(
                     q, voc_name, lang, ner_list):
                 continue
-            # "siguiente canción de shakira" asks for a song, not for the next track
-            if action is OCPControlIntent.NEXT and m(q, "next_with_title", lang):
+            # "siguiente canción de shakira" asks for a song, "siguiente canción de la
+            # lista" for the next track
+            if (action is OCPControlIntent.NEXT and m(q, "next_with_title", lang)
+                    and not m(q, "next_in_list", lang)):
                 continue
             if action is OCPControlIntent.SEEK_BACKWARD and not has_duration:
                 if not self._explicit_seek_back(q, lang):
