@@ -59,6 +59,11 @@ lights"_, _"set the thermostat to 21"_, is **not media**. It resolves to
 (home-automation skills, etc.). The media classifier's job at this axis is to get
 out of the way cleanly, not to mis-handle a non-media request.
 
+A question about the media that plays, _"what song is this"_, is `not_ocp` too.
+The keyword backend finds it when the sentence starts with a word of
+`question_which.voc` and a media word follows directly. A play verb, or a verb
+such as "watch", keeps the request: _"which movies can I watch"_ is `ocp_play`.
+
 ### Axis 1, Modality (`playback_type`) · *what physical type is it?*
 
 This is `mediavocab.PlaybackType`: **`audio` / `video` / `paged` / `interactive`**

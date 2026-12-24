@@ -638,7 +638,8 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         ner_list: Optional[Dict[str, List[str]]],
     ) -> Tuple[OCPDomain, float]:
         """:meth:`classify_domain` with the per-query entity context."""
-        if self._is_iot_request(query, lang, ner_list):
+        if (self._is_iot_request(query, lang, ner_list) or
+                self._is_media_question(query, lang)):
             return OCPDomain.NOT_OCP, 0.0
         control = self.classify_control(query, lang, ner_list)
         media_type, _genres, conf = self._classify_leaf(
@@ -662,6 +663,21 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         if control is not None:
             return OCPDomain.OCP_CONTROL, DEFAULT_KEYWORD_CONFIDENCE
         return OCPDomain.NOT_OCP, 0.0
+
+    def _is_media_question(self, query: str, lang: str) -> bool:
+        """True for a question about the media that plays ("what song is this").
+
+        The question word is first and the media word follows it directly, so a
+        title such as "what we do in the shadows" is no question.  A play verb or
+        a verb of watching or hearing ("which movies can I watch") asks for media.
+        """
+        words = query.split()
+        return (len(words) > 1 and
+                self._match(words[0], "question_which", lang) and
+                self._has_media_object(words[1], lang) and
+                not any(self._match(query, voc, lang)
+                        for voc in ("Play", "VerbVideo", "VerbAudio",
+                                    "VerbTune", "VerbGame", "VerbRead")))
 
     def _is_play_request(self, query: str, lang: str) -> bool:
         """True when a play-initiation verb (``Play.voc``) is followed by content.
