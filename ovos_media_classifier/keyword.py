@@ -83,7 +83,8 @@ _LOCALE_DIR = os.path.join(os.path.dirname(__file__), "locale")
 # Blocklist vocabularies. Matched against the union of the configured language
 # and en-us, because a partial locale list must not shadow the en-us list.
 _SAFETY_VOCABS = frozenset({"AdultKeyword", "AdultKeywordException",
-                            "AdultKeywordExceptionWhole", "HentaiKeyword"})
+                            "AdultKeywordExceptionEnd", "AdultKeywordExceptionWhole",
+                            "HentaiKeyword"})
 
 
 def _fold(text: str) -> str:
@@ -203,13 +204,17 @@ class _VocMatcher:
         alternation = "|".join(re.escape(p) for p in sorted_phrases)
         # "<vocab>Exception.voc" has phrases that hold a word of the vocabulary with
         # another meaning ("nu metal"). They come first, so they consume that word.
-        # A phrase of "<vocab>ExceptionWhole.voc" must be the whole query: "play some
-        # hardcore", but not "play some hardcore for adults".
-        excepted, whole = (
-            "|".join(re.escape(_fold(p)) for p in self._voc_phrases(vocab_name + kind, lang)
-                     if _fold(p)) or "(?!)"
-            for kind in ("Exception", "ExceptionWhole"))
-        return re.compile(rf"\b(?:(?P<exception>{excepted}|^(?:{whole})$)|(?:{alternation}))\b",
+        # A phrase of "...End.voc" counts only at the end of the query ("the song
+        # nude", not "the song nude girls"), one of "...Whole.voc" only as all of it.
+        exceptions = []
+        for kind, pattern in (("Exception", "(?:%s)"),
+                              ("ExceptionEnd", r"(?:%s)(?=\s*$)"),
+                              ("ExceptionWhole", r"^(?:%s)(?=\s*$)")):
+            words = {_fold(p) for p in self._voc_phrases(vocab_name + kind, lang)} - {""}
+            if words:
+                exceptions.append(pattern % "|".join(re.escape(w) for w in words))
+        excepted = "|".join(exceptions) or "(?!)"
+        return re.compile(rf"\b(?:(?P<exception>{excepted})|(?:{alternation}))\b",
                           re.IGNORECASE)
 
     @staticmethod
@@ -412,6 +417,7 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         self._blacklist = tuple(
             sorted((_fold(w) for w in blacklist if w),
                    key=len, reverse=True))
+        self._host_owns_locale = voc_match_func is not None
         if voc_match_func is not None:
             self._voc_match = voc_match_func
         else:
@@ -434,7 +440,7 @@ class KeywordMediaClassifier(AbstractMediaClassifier):
         # A host that supplies voc_match_func owns the locale files, so the
         # union in _VocMatcher does not run. Ask the host for en-us too. This
         # holds only when the host has an en-us locale.
-        if vocab in _SAFETY_VOCABS and lang.lower() != "en-us":
+        if self._host_owns_locale and vocab in _SAFETY_VOCABS and lang.lower() != "en-us":
             return bool(self._voc_match(phrase, vocab, lang="en-us"))
         return False
 
