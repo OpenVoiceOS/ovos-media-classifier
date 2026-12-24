@@ -44,6 +44,7 @@ QUESTIONS = [
     # the meaning of a word
     ("es-es", "qué significa fm"),
     ("es-es", "gira el dial del horno"),
+    ("es-es", "cambia el dial del horno"),
 ]
 
 # a play verb, a verb of watching or hearing, or a title that starts with a
@@ -62,6 +63,9 @@ REQUESTS = [
     ("en-us", "play which song is it", None),
     ("fr-fr", "quel film je peux regarder", MediaType.MOVIE),
     ("es-es", "pon el dial 98.5", MediaType.RADIO),
+    ("es-es", "cambia el dial a 98.5", MediaType.RADIO),
+    ("es-es", "pon la siguiente canción de shakira", MediaType.MUSIC),
+    ("es-es", "siguiente película de marvel", MediaType.MOVIE),
 ]
 
 
@@ -113,6 +117,9 @@ def test_dutch_next_with_a_title_stays_a_play_request(classifier, request_text):
 
 @pytest.mark.parametrize("utterance", [
     "cambia de emisora", "siguiente emisora", "siguiente canción", "saltar canción", "next",
+    "pon la siguiente canción", "siguiente película", "siguiente canción por favor",
+    "siguiente canción de la lista", "pon la siguiente canción de la lista de reproducción",
+    "siguiente canción de la playlist", "siguiente canción de la cola",
 ])
 def test_spanish_next_is_a_control(classifier, utterance):
     assert classifier.classify_domain(utterance, "es-es")[0] == OCPDomain.OCP_CONTROL
