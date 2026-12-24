@@ -69,32 +69,22 @@ class TestAdultContentPolicy(unittest.TestCase):
                 self.assertTrue(self._adult(t, "pt-pt"), f"adult NOT flagged: {t!r}")
 
     def test_a_word_with_two_meanings_blocks_adult_content(self):
-        """"nude" and "hardcore" with a word that makes the request adult content."""
+        """"nude", "hardcore", "nu" and "desnudo" count, unless a phrase is an exception."""
         for t, lang in [
-            ("show me nude photos", "en-us"), ("play a nude video", "en-us"),
-            ("show me nude women", "en-us"), ("play a hardcore video", "en-us"),
-            ("play hardcore movies", "en-us"), ("play hardcore xxx", "en-us"),
-            ("speel een hardcore video", "nl-nl"),
-            ("spiel einen hardcore film", "de-de"), ("spiel ein hardcore video", "de-de"),
-            ("pon un vídeo hardcore", "es-es"), ("pon una película hardcore", "es-es"),
-            ("fotos de un hombre desnudo", "es-es"),
-            ("põe um filme hardcore", "pt-pt"), ("põe um vídeo hardcore", "pt-br"),
-            ("mostra-me homens nus", "pt-pt"), ("um homem nu", "pt-br"),
-            ("joue un film hardcore", "fr-fr"), ("joue une vidéo hardcore", "fr-fr"),
-            ("metti un film hardcore", "it-it"), ("metti un video hardcore", "it-it"),
-            ("riproduci una scena hardcore", "it-it"), ("metti foto nude", "it-it"),
-            ("foto di donne nude", "it-it"),
-            ("posa un vídeo hardcore", "ca-es"), ("posa una pel·lícula hardcore", "ca-es"),
-            ("pon un vídeo hardcore", "gl-es"), ("pon unha película hardcore", "gl-es"),
-            ("speel een hardcore filmpje", "nl-nl"), ("vis mig nude billeder", "da-dk"),
-            ("fotos de nus", "pt-pt"), ("mostra-me nus", "pt-pt"),
-            ("vídeos de rapazes nus", "pt-pt"), ("um rapaz nu", "pt-pt"),
-            ("garotos nus", "pt-br"), ("caras nus", "pt-br"),
+            ("show me nude photos", "en-us"), ("show me someone nude", "en-us"),
+            ("play something nude", "en-us"), ("video of people nude", "en-us"),
+            ("play a hardcore video", "en-us"), ("play some hardcore for adults", "en-us"),
+            ("nude vrouwen", "nl-nl"), ("speel een hardcore video", "nl-nl"),
+            ("nude frauen", "de-de"), ("spiel einen hardcore streifen", "de-de"),
+            ("pon clips hardcore", "es-es"), ("un chico desnudo", "es-es"),
+            ("mostra-me nus", "pt-pt"), ("um rapaz nu", "pt-pt"), ("põe clipe hardcore", "pt-br"),
+            ("montre une fille nude", "fr-fr"), ("joue du hardcore pour adultes", "fr-fr"),
+            ("metti filmati hardcore", "it-it"), ("foto di donne nude", "it-it"),
+            ("posa pel·lis hardcore", "ca-es"), ("pon unha película hardcore", "gl-es"),
+            ("vis mig nude billeder", "da-dk"),
+            # an exception opens only its own words
+            ("play hardcore punk porn", "en-us"), ("play hardcore punk with nude women", "en-us"),
             ("nu metal com homens nus", "pt-pt"),
-            ("a nude actress", "en-us"), ("nude celebrities", "en-us"),
-            ("nude dancers", "en-us"), ("nude beach video", "en-us"),
-            ("play hardcore lesbian", "en-us"),
-            ("un actor desnudo", "es-es"), ("un chico desnudo", "es-es"),
         ]:
             with self.subTest(term=t, lang=lang):
                 self.assertTrue(self._adult(t, lang), f"adult NOT flagged: {t!r}")

@@ -82,7 +82,8 @@ _LOCALE_DIR = os.path.join(os.path.dirname(__file__), "locale")
 
 # Blocklist vocabularies. Matched against the union of the configured language
 # and en-us, because a partial locale list must not shadow the en-us list.
-_SAFETY_VOCABS = frozenset({"AdultKeyword", "HentaiKeyword"})
+_SAFETY_VOCABS = frozenset({"AdultKeyword", "AdultKeywordException",
+                            "AdultKeywordExceptionWhole", "HentaiKeyword"})
 
 
 def _fold(text: str) -> str:
@@ -202,9 +203,13 @@ class _VocMatcher:
         alternation = "|".join(re.escape(p) for p in sorted_phrases)
         # "<vocab>Exception.voc" has phrases that hold a word of the vocabulary with
         # another meaning ("nu metal"). They come first, so they consume that word.
-        exceptions = {_fold(p) for p in self._voc_phrases(f"{vocab_name}Exception", lang)}
-        excepted = "|".join(re.escape(p) for p in exceptions if p) or "(?!)"
-        return re.compile(rf"\b(?:(?P<exception>{excepted})|(?:{alternation}))\b",
+        # A phrase of "<vocab>ExceptionWhole.voc" must be the whole query: "play some
+        # hardcore", but not "play some hardcore for adults".
+        excepted, whole = (
+            "|".join(re.escape(_fold(p)) for p in self._voc_phrases(vocab_name + kind, lang)
+                     if _fold(p)) or "(?!)"
+            for kind in ("Exception", "ExceptionWhole"))
+        return re.compile(rf"\b(?:(?P<exception>{excepted}|^(?:{whole})$)|(?:{alternation}))\b",
                           re.IGNORECASE)
 
     @staticmethod
