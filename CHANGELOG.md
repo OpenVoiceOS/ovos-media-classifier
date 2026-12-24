@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.13a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.13a1) (2026-12-24)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.12a1...0.2.13a1)
+
+**Merged pull requests:**
+
+- fix: "hardcore punk" and "Nude" by Radiohead are not adult content [\#110](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/110) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.12a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.12a1) (2026-12-24)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.11a1...0.2.12a1)
@@ -7,7 +15,6 @@
 **Merged pull requests:**
 
 - fix: a question whose verb is also a play verb is not a play request [\#111](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/111) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
-- fix: "hardcore punk" and "Nude" by Radiohead are not adult content [\#110](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/110) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
 
 ## [0.2.11a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.11a1) (2026-12-24)
 
