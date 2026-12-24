@@ -200,13 +200,22 @@ class _VocMatcher:
         # Longest-first so the alternation prefers the most specific phrase.
         sorted_phrases = sorted(normalized, key=len, reverse=True)
         alternation = "|".join(re.escape(p) for p in sorted_phrases)
-        return re.compile(rf"\b(?:{alternation})\b", re.IGNORECASE)
+        # "<vocab>Exception.voc" has phrases that hold a word of the vocabulary with
+        # another meaning ("nu metal"). They come first, so they consume that word.
+        exceptions = {_fold(p) for p in self._voc_phrases(f"{vocab_name}Exception", lang)}
+        excepted = "|".join(re.escape(p) for p in exceptions if p) or "(?!)"
+        return re.compile(rf"\b(?:(?P<exception>{excepted})|(?:{alternation}))\b",
+                          re.IGNORECASE)
+
+    @staticmethod
+    def _found(rx: re.Pattern, text: str) -> bool:
+        return any(m["exception"] is None for m in rx.finditer(_fold(text)))
 
     def match(self, phrase: str, vocab_name: str, lang: str) -> bool:
         rx = self._voc_regex(vocab_name, lang.lower())
         if not rx:
             return False
-        if rx.search(_fold(phrase)):
+        if self._found(rx, phrase):
             return True
         # spec-tools turns a mark between words into a space ("play.porn" reads
         # "play porn") but a keyword split by a mark ("p.orn") needs the mark
@@ -215,7 +224,7 @@ class _VocMatcher:
         for join in _JOINS:
             joined = join.sub("", phrase)
             if joined not in tried:
-                if rx.search(_fold(joined)):
+                if self._found(rx, joined):
                     return True
                 tried.add(joined)
         return False
