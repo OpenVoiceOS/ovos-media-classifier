@@ -1,140 +1,75 @@
 # ovos-media-classifier
 
-Pluggable media-type **command/intent** classification for [OCP (OVOS Common Playback)](https://github.com/OpenVoiceOS/ovos-core). Given a spoken command such as _"play some music"_ it decides three things: whether the command targets OCP at all, which OCP **domain** it belongs to (play / control / not-OCP), and — for play requests — which `mediavocab.MediaType` and genre tags the user is asking for. Multiple backends sit behind one stable interface, from a zero-dependency bundled-keyword matcher to trained ONNX models, and an always-on content filter lets OVOS block sensitive (e.g. adult) requests by default.
+<!-- agent-hint
+covers: what the package does, install, quickstart, links to the pages
+source: pyproject.toml, ovos_media_classifier/__init__.py, ovos_media_classifier/keyword.py, ovos_media_classifier/content_filter.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/index.md, AGENTS.md
+-->
 
-> **Command classification, not catalog classification.** This package classifies a *voice command* ("play the news"). It is distinct from `mediavocab.text.classify`, which classifies a piece of *catalog content* (a video's title/description) into a media type. Use this package in the OCP pipeline; use `mediavocab.text` when tagging library items.
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+
+`ovos-media-classifier` tells a voice assistant what kind of media a request asks for. It reads the text of the request. It returns a media type, a playback type, a structure, a domain and genre tags. The default backend matches the words in bundled `.voc` files, so it needs no model file and no network.
+
+The package routes a request. It does not find a stream. That is the job of the media providers.
+
+The prereleases of [ovos-ocp-pipeline-plugin](https://github.com/OpenVoiceOS/ovos-ocp-pipeline-plugin) depend on this package and call it to classify media requests.
+
+The version is below 1.0, so the API can change between releases.
 
 ## Install
 
+PyPI holds only prereleases of this package, so the command needs `--prerelease=allow`.
+
 ```bash
-pip install ovos-media-classifier              # core: keyword backend, zero ML deps
-pip install ovos-media-classifier[guided]      # ONNX trained backend (recommended; torch-free at runtime)
-pip install ovos-media-classifier[sklearn]     # TF-IDF + LogisticRegression
-pip install ovos-media-classifier[padatious]   # pattern + ML intent matching
-pip install ovos-media-classifier[ner]         # AhocorasickNER (live media-server / HF entities)
-pip install ovos-media-classifier[m2v]         # Model2Vec hierarchical model
-pip install ovos-media-classifier[all]         # every backend
+uv pip install --prerelease=allow ovos-media-classifier
 ```
 
 ## Quickstart
 
-The default backend (`load_media_classifier()` with no config) uses the bundled
-`.voc` keyword files — no ML dependencies, no model files, works offline.
-
 ```python
-from ovos_media_classifier import load_media_classifier
+from ovos_media_classifier import ContentFilter, load_media_classifier
 
 clf = load_media_classifier()
 
-print(clf.classify("play some music", "en-us"))
-print(clf.classify("play a movie", "en-us"))
-print(clf.classify_genres("play some anime", "en-us"))
-print(clf.classify_domain("play a podcast", "en-us"))
-print(clf.is_ocp_query("what is the weather", "en-us"))
+clf.classify("play some music", "en-us")
+# MediaType.MUSIC with confidence 0.6
+
+ContentFilter().check(clf, "play porn", "en-us")
+# (True, 'blocked genre: adult')
 ```
 
-Verified output:
-
-```
-(<MediaType.MUSIC: 'music'>, 0.6)
-(<MediaType.MOVIE: 'movie'>, 0.6)
-['anime']
-(<OCPDomain.OCP_PLAY: 'ocp_play'>, 0.6)
-(False, 0.0)
-```
-
-`classify` returns a `mediavocab.MediaType` plus a confidence; `classify_genres`
-returns the orthogonal genre tags (anime, adult, …); `classify_domain` returns an
-`OCPDomain`; `is_ocp_query` returns a bool. See [docs/stable-api.md](docs/stable-api.md).
-
-## Backends
-
-`load_media_classifier(config)` selects a backend from the config keys present
-(first match wins), falling through to the next on any import/load error. The
-default with no config is the bundled keyword backend.
-
-| Backend | Config key | Extra | Notes |
-|---|---|---|---|
-| Model2Vec | `media_classifier_model` | `[m2v]` | Hierarchical neural model |
-| **GuidedEmbeddings (ONNX)** | `media_classifier_guided_model` | `[guided]` | **Recommended trained backend**; torch-free at runtime; loads any export matching the feature contract |
-| scikit-learn | `media_classifier_sklearn_model` | `[sklearn]` | TF-IDF + LogisticRegression; fast |
-| Padatious | `media_classifier_padatious_dir` | `[padatious]` | Pattern + ML; native `ocp_control` head |
-| AhocorasickNER (live) | `media_classifier_entities` | `[ner]` (+ `[media_servers]`/`[huggingface]`) | Entities pulled from media servers / HF datasets at runtime |
-| AhocorasickNER (static) | `media_classifier_wordlists` / `media_classifier_ner_csv` | `[ner]` | Exact-match from a fixed word list or CSV |
-| Keyword | `voc_match_func=` supplied | — | Delegates `.voc` lookups to the OCP pipeline plugin |
-| Keyword (default) | — | — | Bundled per-language `.voc` files |
-
-See [docs/backends.md](docs/backends.md) for config details, thresholds, and
-when to use each.
-
-## Content filtering
-
-`ContentFilter` is a detect-to-block content-moderation / parental-control layer.
-The classifier surfaces a `mediavocab` genre signal (`adult` for adult/hentai/porn
-queries) and the filter decides whether the request is allowed. **`adult` is
-blocked by default** (`allow_adult_content: false`). This package detects sensitive
-media so OVOS can refuse it; it is not a content provider.
+`classify_full` returns all the axes at once. It can also read what the player does:
 
 ```python
-from ovos_media_classifier import load_media_classifier, ContentFilter
+from ovos_media_classifier import MediaType, PlayerState, PlayerStatus
 
-clf = load_media_classifier()
-cf = ContentFilter()  # default policy: adult blocked
-print(cf.check(clf, "play some porn", "en-us"))
+status = PlayerStatus(now_playing=MediaType.MUSIC, state=PlayerState.PLAYING)
+result = clf.classify_full("play something else", "en-us", player_status=status)
+
+result.domain.value   # 'ocp_play'
+result.media_type     # MediaType.MUSIC
 ```
-
-Verified output:
-
-```
-(True, 'blocked genre: adult')
-```
-
-Configure via `media_content_filter` (`enabled`, `blocked_genres`,
-`blocked_media_types`) and the top-level `allow_adult_content` flag. See
-[docs/content-filtering.md](docs/content-filtering.md).
-
-## External plugins (OPM)
-
-Third-party classifiers register under the `opm.media.classifier` entry-point
-group and load by name. `AbstractMediaClassifier` is the contract.
-
-```toml
-# in a 3rd-party package's pyproject.toml
-[project.entry-points."opm.media.classifier"]
-my-classifier = "my_pkg:MyMediaClassifier"
-```
-
-```python
-clf = load_media_classifier(config={"media_classifier_plugin": "my-classifier"})
-```
-
-See [docs/external-plugins.md](docs/external-plugins.md).
-
-## Training
-
-Model training lives in the top-level `training/` directory and is **not** shipped
-in the wheel. It is gated by the `[train]` extra and run as a module:
-
-```bash
-pip install ovos-media-classifier[train]
-python -m training.build_dataset
-```
-
-See `training/README.md` for the full data-gathering and training workflow.
 
 ## Documentation
 
-- [docs/index.md](docs/index.md) — table of contents
-- [docs/taxonomy.md](docs/taxonomy.md) — mediavocab enforcement, intent→type/genre mapping, query-vs-content distinction
-- [docs/backends.md](docs/backends.md) — every backend, its config keys, extras, and trade-offs
-- [docs/content-filtering.md](docs/content-filtering.md) — detect-to-block content moderation
-- [docs/external-plugins.md](docs/external-plugins.md) — registering 3rd-party classifiers
-- [docs/stable-api.md](docs/stable-api.md) — the `AbstractMediaClassifier` contract and return types
+| Page | What you get |
+|---|---|
+| [Index](docs/index.md) | all the pages in reading order |
+| [Backends](docs/backends.md) | how the factory selects a backend, and each config key |
+| [Keyword backend](docs/keyword-backend.md) | the default backend: its rules and its languages |
+| [Public API](docs/stable-api.md) | classes, methods and the result type |
+| [Content filtering](docs/content-filtering.md) | how adult requests are blocked |
+| [Extending](docs/extending.md) | write a classifier plugin |
+| [OVOS technical manual: media plugins](https://openvoiceos.github.io/beta-technical-manual/media-plugins/) | where this package sits among the OVOS media plugins |
 
-See [benchmarks](docs/benchmarks/README.md) for accuracy/latency across backends.
+The [examples/](examples/) folder has short scripts for the public API.
 
 ## Credits
 
-The original OCP training dataset was sponsored by **NeonGecko**. More recent
-media-metadata datasets are published by **TigreGotico** on Hugging Face:
-<https://huggingface.co/collections/TigreGotico/media-metadata>.
+Media-metadata datasets by **TigreGotico** on [Hugging Face](https://huggingface.co/collections/LeData/media-metadata).
+
+## License
+
+[Apache-2.0](LICENSE).

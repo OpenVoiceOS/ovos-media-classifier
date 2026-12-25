@@ -1,103 +1,98 @@
-# Stable API
+# Public API
 
-The public, stable surface is `load_media_classifier()`, the four classification
-methods on the returned object, `ContentFilter`, and the
-`AbstractMediaClassifier` contract that backends and external plugins implement.
+<!-- agent-hint
+covers: the exported names, the classifier methods and the result type
+source: ovos_media_classifier/__init__.py, ovos_media_classifier/base.py, ovos_media_classifier/axes.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/classification-model.md, docs/extending.md
+-->
 
-## The classifier object
+This page lists what you can import from `ovos_media_classifier` and what each classifier method returns.
 
-`load_media_classifier(config=None, voc_match_func=None)` returns an
-`AbstractMediaClassifier`. All backends expose the same four methods.
-
-### `classify(query, lang, valid_labels=None) -> (MediaType, float)`
-
-Returns the most likely `mediavocab.MediaType` for an `ocp_play` request and a
-confidence in `[0, 1]`. Returns `(MediaType.GENERIC, 0.0)` when nothing matches.
-
-- `query` — the user utterance.
-- `lang` — a BCP-47 language tag (e.g. `"en-us"`), assumed already standardised.
-- `valid_labels` — optional list of `MediaType`; when given, only one of these is
-  returned (otherwise `GENERIC`).
+## Example
 
 ```python
-clf.classify("play a movie", "en-us")        # (<MediaType.MOVIE: 'movie'>, 0.6)
+from ovos_media_classifier import load_media_classifier
+
+clf = load_media_classifier()
+
+result = clf.classify_full("play a podcast", "en-us")
+result.as_dict()          # media_type, playback_type, structure, domain, genres, confidence, control_intent
+
+signals = clf.to_signals("play some jazz", "en-us")
+signals.title             # 'play some jazz'
+signals.language          # 'en'
 ```
 
-### `classify_genres(query, lang) -> list[str]`
+## Exported names
 
-Returns the `mediavocab` genre tags implied by the query (default `[]`). Genres are
-orthogonal to `MediaType` and are what the content filter blocks on. Backends that
-can cheaply surface genre (keyword, guided, m2v) override this.
+| Group | Names |
+|---|---|
+| Factory and plugins | `load_media_classifier`, `find_media_classifier_plugins`, `load_media_classifier_plugin` |
+| Classifiers | `AbstractMediaClassifier`, `KeywordMediaClassifier`, `OnnxMediaClassifier`, `EmbeddingMediaClassifier`, `HybridMediaClassifier`, `AhocorasickMediaClassifier`, `MetadatarrMediaClassifier` |
+| Result | `MediaClassification`, `MediaType`, `Structure`, `MEDIA_TYPE_TO_STRUCTURE`, `infer_structure` |
+| Domain and control | `OCPDomain`, `OCPControlIntent` |
+| Context | `PlayerStatus`, `PlayerState` |
+| Filter | `ContentFilter` |
+| Labels | `OCPEntityLabel`, `LABEL_TO_MEDIA_TYPE`, `LABEL_TO_GENRES`, `NER_LABEL_TO_MEDIA_TYPE`, `NER_LABEL_TO_GENRES`, `genres_for_label` |
+| Keyword feature slots | `KeywordFeatureSlot`, `KEYWORD_FEATURE_SLOTS`, `slot_for_label`, `slots_for_media_type` |
+| Gazetteer | `build_gazetteer`, `load_default_gazetteer` |
+| Version | `__version__` |
 
-```python
-clf.classify_genres("play some anime", "en-us")   # ['anime']
-```
+`OnnxMediaClassifier`, `AhocorasickMediaClassifier` and `MetadatarrMediaClassifier` load on first use, so their extras stay optional.
 
-### `classify_domain(query, lang) -> (OCPDomain, float)`
+## Classifier methods
 
-Returns the top-level domain: `OCP_PLAY`, `OCP_CONTROL`, or `NOT_OCP`, with a
-confidence. The default implementation derives the domain from `classify()`
-(non-`GENERIC` type ⇒ `OCP_PLAY`, else `NOT_OCP`). Backends with a dedicated domain
-head (M2V, padatious, guided) override it for better accuracy and to detect
-`OCP_CONTROL`.
+Every backend is a subclass of `AbstractMediaClassifier`. Only `classify` is abstract. The table gives the result of the base class for each method.
 
-```python
-clf.classify_domain("play a podcast", "en-us")    # (<OCPDomain.OCP_PLAY: 'ocp_play'>, 0.6)
-```
+| Method | Base class result |
+|---|---|
+| `classify(query, lang, valid_labels=None)` | abstract. Returns `(MediaType, confidence)` |
+| `classify_domain(query, lang)` | control, else play, else `not_ocp` |
+| `classify_control(query, lang)` | `None` |
+| `is_ocp_query(query, lang)` | the domain is not `not_ocp` |
+| `classify_genres(query, lang)` | `[]` |
+| `classify_content_form_genres(query, lang)` | the result of `classify_genres` |
+| `classify_explicitness(query, lang)` | `adult` or `clean`, from the content form genres |
+| `classify_playback_type(query, lang)` | derived from the media type |
+| `classify_structure(query, lang)` | derived from the media type |
+| `classify_content_form(query, lang)` | `None` |
+| `classify_programme_format(query, lang)` | `None` |
+| `classify_accessibility(query, lang)` | `[]` |
+| `classify_variant(query, lang)` | `None` |
+| `classify_picture_format(query, lang)` | `[]` |
+| `classify_control_intent(query, lang)` | the result of `classify_control` |
+| `classify_full(query, lang, player_status=None, ner_list=None)` | a `MediaClassification` |
+| `to_signals(query, lang="en-us")` | a `mediavocab.Signals` |
 
-### `is_ocp_query(query, lang) -> (bool, float)`
+`valid_labels` limits the answer. When nothing fits, `classify` returns `(MediaType.GENERIC, 0.0)`.
 
-Returns whether the query targets OCP at all (play **or** control), with a
-confidence. The default implementation delegates to `classify_domain()` (`True`
-when the domain is not `NOT_OCP`).
+## The result
 
-```python
-clf.is_ocp_query("what is the weather", "en-us")  # (False, 0.0)
-```
+`classify_full` returns a `MediaClassification` with these fields. `as_dict()` gives the enum values as strings.
 
-## The `AbstractMediaClassifier` contract
+| Field | Type |
+|---|---|
+| `media_type` | `mediavocab.MediaType` |
+| `playback_type` | `mediavocab.PlaybackType` |
+| `structure` | `Structure` |
+| `domain` | `OCPDomain` |
+| `genres` | list of strings |
+| `confidence` | number from 0 to 1 |
+| `control_intent` | `OCPControlIntent` or `None` |
 
-This ABC is both the internal backend interface and the **plugin contract** for
-external classifiers discovered via the `opm.media.classifier` entry-point group
-(see [external-plugins.md](external-plugins.md)).
+## Signals for providers
 
-| Method | Required? | Default behaviour |
-|---|---|---|
-| `classify` | **abstract** — must implement | — |
-| `classify_domain` | optional override | derives from `classify()` |
-| `is_ocp_query` | optional override | derives from `classify_domain()` |
-| `classify_genres` | optional override | returns `[]` |
+`to_signals` returns a query for the media providers:
 
-Override guidance:
+- `title` is the whole request.
+- `medium` is the media type. It is empty for `generic`, `not_media` and `control`.
+- `playback_type`, `content_genres`, `content_form`, `programme_format`, `variant_kind` and `accessibility` come from the matching methods.
+- `picture_format` is the first picture format.
+- `language` is the first part of the language tag.
 
-- Override `classify_domain()` when you have a cheap domain head (M2V, padatious,
-  sklearn/guided domain model).
-- Override `is_ocp_query()` when you also handle `ocp_control` (e.g. padatious), so
-  control commands count as OCP queries.
-- Override `classify_genres()` when you can surface genre signal (keyword, guided,
-  m2v) so the [content filter](content-filtering.md) can block on it.
+`to_signals` calls `classify_full` without player state and entities.
 
-## Return types
-
-| Type | Source | Notes |
-|---|---|---|
-| `MediaType` | re-exported from `mediavocab` | string-Enum; the enforced public taxonomy |
-| `OCPDomain` | `ovos_media_classifier` | `ocp_play` / `ocp_control` / `not_ocp` |
-| genre tags | `list[str]` | members of `mediavocab` `KNOWN_GENRES` |
-| confidence | `float` | in `[0, 1]` |
-
-`OCPPlayIntent`, `OCPControlIntent`, and `OCPEntityLabel` are exported for
-backends and tooling but are **internal** label spaces, not part of the public
-classification output — that output is always `mediavocab.MediaType` + genres. See
-[taxonomy.md](taxonomy.md).
-
-## Content filter
-
-`ContentFilter(config=None)` exposes:
-
-- `check(classifier, query, lang="en-us") -> (bool, str)` — classify and apply the
-  policy in one call.
-- `is_blocked(media_type, genres=None) -> (bool, str)` — apply the policy to an
-  already-computed result.
-
-See [content-filtering.md](content-filtering.md).
+---
+[← Prev](keyword-backend.md) · [Home](index.md) · [Next →](classification-model.md)

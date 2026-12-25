@@ -1,72 +1,65 @@
 # Content filtering
 
-`ContentFilter` is a **detect-to-block** content-moderation / parental-control
-layer. The classifier surfaces a `mediavocab` genre signal (e.g. `adult` for
-adult/hentai/porn queries), and the filter decides whether the request is allowed.
+<!-- agent-hint
+covers: ContentFilter and its config keys
+source: ovos_media_classifier/content_filter.py, ovos_media_classifier/base.py
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/keyword-backend.md, docs/backends.md
+-->
 
-This is a moderation capability, not a content provider: the package detects
-sensitive media so OVOS can **refuse** it. By default `adult` is blocked.
+`ContentFilter` decides if the assistant can act on a request. By default it blocks requests with the genre `adult`. The adult words and data exist to detect and block requests, not to find content.
 
-## Quick example
+## Example
 
 ```python
-from ovos_media_classifier import load_media_classifier, ContentFilter
+from ovos_media_classifier import ContentFilter, load_media_classifier
 
 clf = load_media_classifier()
-cf = ContentFilter()              # default policy: adult blocked
 
-cf.check(clf, "play some porn", "en-us")   # -> (True,  'blocked genre: adult')
-cf.check(clf, "play some music", "en-us")  # -> (False, '')
+ContentFilter().check(clf, "play porn", "en-us")
+# (True, 'blocked genre: adult')
+
+ContentFilter({"allow_adult_content": True}).check(clf, "play porn", "en-us")
+# (False, '')
 ```
 
-`check(classifier, query, lang)` is a convenience wrapper: it calls the
-classifier's `classify()` and `classify_genres()` and applies the policy, returning
-`(blocked: bool, reason: str)`. If you already have a media type + genres, call
-`is_blocked(media_type, genres)` directly.
+## How it decides
 
-## Default policy
+`check` calls `classify` and `classify_content_form_genres` on your classifier. A request is blocked when one of its genres is a blocked genre. It is also blocked when its media type is a blocked media type. `is_blocked(media_type, genres)` applies the same rule to values that you have.
 
-- `adult` is blocked by default. The top-level convenience flag
-  `allow_adult_content` (default `false`) keeps it blocked; set it `true` to lift
-  the adult block.
-- Filtering is enabled by default; set `media_content_filter.enabled` to `false` to
-  disable it entirely.
+The factory does not apply the filter. Call it on each request. The prereleases of `ovos-ocp-pipeline-plugin` call it.
 
-The genre signal comes from the taxonomy map `PLAY_INTENT_TO_GENRES` — adult,
-hentai and adult-audio intents all carry the `adult` tag even though their public
-`MediaType` is a generic `MOVIE` / `MUSIC` / `EPISODIC_SERIES`. The type alone never
-carries the adult signal; the genre does. See [taxonomy.md](taxonomy.md).
+## Config keys
 
-## Configuration
+| Key | Default | Meaning |
+|---|---|---|
+| `allow_adult_content` | `False` | `True` takes `adult` out of the blocked genres |
+| `media_content_filter.enabled` | `True` | `False` turns the filter off |
+| `media_content_filter.blocked_genres` | `["adult"]` | genres to block |
+| `media_content_filter.blocked_media_types` | `[]` | media types to block, such as `game` |
 
-Under `mycroft.conf` (the OCP config block):
+A `blocked_genres` list replaces the default. When the list does not hold `adult`, adult requests pass.
 
 ```json
 {
-  "allow_adult_content": false,
-
   "media_content_filter": {
-    "enabled": true,
-    "blocked_genres": ["adult"],
-    "blocked_media_types": []
+    "blocked_genres": ["adult", "asmr"],
+    "blocked_media_types": ["game"]
   }
 }
 ```
 
-| Key | Default | Meaning |
-|---|---|---|
-| `allow_adult_content` | `false` | When `true`, removes `adult` from the blocklist |
-| `media_content_filter.enabled` | `true` | Master on/off for the filter |
-| `media_content_filter.blocked_genres` | `["adult"]` | `mediavocab` genre tags to block |
-| `media_content_filter.blocked_media_types` | `[]` | `mediavocab.MediaType` values to block (string values or members) |
+## Limits
 
-`blocked_genres` and `blocked_media_types` accept any `mediavocab` genre or
-`MediaType` — an operator can, for instance, block the `game` media type or add
-extra genres beyond `adult`. A request is blocked if any of its genres is in
-`blocked_genres` **or** its media type is in `blocked_media_types`; the returned
-reason names the matching genre or type.
+The filter blocks only what the backend reports.
 
-```python
-# block the whole "game" media type in addition to adult genres
-cf = ContentFilter({"media_content_filter": {"blocked_media_types": ["game"]}})
-```
+- The keyword backend reports `adult` from its word lists.
+- The [entity matching backend](entity-lists.md) reports it only when a matched adult entity gives the selected media type.
+- The embedding router alone, with `media_classifier_embedding_router_hybrid` set to `False`, reports no genres. Keep the hybrid when you use the filter.
+- A plugin that does not override `classify_genres` reports none.
+
+The word lists do not cover every language and spelling. See issues [77](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/77), [79](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/79), [88](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/88) and [114](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/114).
+
+---
+[← Prev](contextual-classification.md) · [Home](index.md) · [Next →](entity-lists.md)

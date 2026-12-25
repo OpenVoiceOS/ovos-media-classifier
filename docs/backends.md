@@ -1,170 +1,102 @@
 # Backends
 
-All backends implement [`AbstractMediaClassifier`](stable-api.md) and are selected
-by `load_media_classifier(config)`. Selection is **first matching config key
-wins**, in the order below; any import or load error logs a warning and falls
-through to the next backend. With no config keys set, the bundled keyword backend
-is used.
+<!-- agent-hint
+covers: the backend factory, the config keys and the extras
+source: ovos_media_classifier/__init__.py, ovos_media_classifier/keyword.py, pyproject.toml
+generated: no
+verify: python3 docs/check_examples.py
+see: docs/keyword-backend.md, docs/content-filtering.md
+-->
 
-| Order | Backend | Config key | Extra |
+`load_media_classifier(config)` returns one classifier. This page gives the order in which it selects a backend, and each config key that it reads.
+
+## Example
+
+```python
+from ovos_media_classifier import load_media_classifier
+
+clf = load_media_classifier({
+    "media_classifier_wordlists": {"artist_name": ["Radiohead"]},
+})
+```
+
+This dict selects the entity-matching backend, which needs the `ner` extra:
+
+```bash
+uv pip install --prerelease=allow "ovos-media-classifier[ner]"
+```
+
+## Selection order
+
+| Order | Backend | Selected when | Extra |
 |---|---|---|---|
-| 0 | external plugin | `media_classifier_plugin` | (3rd-party) |
-| 1 | Model2Vec | `media_classifier_model` | `[m2v]` |
-| 2 | GuidedEmbeddings (ONNX) | `media_classifier_guided_model` | `[guided]` |
-| 3 | scikit-learn | `media_classifier_sklearn_model` | `[sklearn]` |
-| 4 | Padatious | `media_classifier_padatious_dir` | `[padatious]` |
-| 5a | AhocorasickNER (live) | `media_classifier_entities` | `[ner]` (+ loaders) |
-| 5b | AhocorasickNER (static) | `media_classifier_wordlists` / `media_classifier_ner_csv` | `[ner]` |
-| 6 | Keyword (pipeline) | `voc_match_func=` argument | — |
-| 7 | Keyword (default) | — | — |
+| 1 | external plugin | `media_classifier_plugin` has a value | the plugin decides |
+| 2 | [ONNX model](model.md) | `media_classifier_onnx_model` has a value | `onnx` |
+| 3 | [embedding router](embedding-router.md) | `media_classifier_embedding_router` has a value | `onnx`, and one more package |
+| 4 | [entity matching](entity-lists.md) | `media_classifier_entities`, `media_classifier_wordlists` or `media_classifier_ner_csv` is set | `ner` |
+| 5 | [keyword](keyword-backend.md) | no other backend is selected or loads | none |
 
-Common thresholds accepted by the trained backends:
-`media_classifier_domain_threshold` (default 0.5),
-`media_classifier_play_threshold` / `media_classifier_intent_threshold` (default
-0.3, padatious 0.5). Below threshold the backend returns `(MediaType.GENERIC, 0.0)`
-/ `NOT_OCP`.
+When a backend fails to load, the factory logs a warning. Then it tries the next configured backend, and the keyword backend is the last one. So an error does not stop the assistant. Read the log when a result looks wrong.
 
-## Keyword (default, zero-dep)
+The factory takes only the dict that you give it. It does not read `mycroft.conf`.
 
-```python
-clf = load_media_classifier()                      # bundled locale
-clf = load_media_classifier(voc_match_func=self.voc_match)   # pipeline mode
+## The OCP pipeline
+
+The prereleases of `ovos-ocp-pipeline-plugin` read one block from `mycroft.conf`. That block is `intents.ovos-ocp-pipeline-plugin.media_classifier` when it exists. Otherwise it is the whole `intents.ovos-ocp-pipeline-plugin` block. Put all the keys of this page and of [content filtering](content-filtering.md) in the same block.
+
+The pipeline also reads `allow_adult_content` and `media_content_filter` at the top level of `mycroft.conf`, to tell the media providers which genres to block. Set these two keys in both places. The `media_content_filter.enabled` key does not change the list that the providers get.
+
+```json
+{
+  "intents": {
+    "ovos-ocp-pipeline-plugin": {
+      "media_classifier": {
+        "media_classifier_wordlists": {"artist_name": ["Radiohead"]}
+      }
+    }
+  }
+}
 ```
 
-Substring-matches the query against bundled per-language `.voc` files
-(`ovos_media_classifier/locale/<lang>/<Vocab>.voc`). No ML dependencies, no model
-files, fully offline. In *pipeline mode* the OCP pipeline plugin owns the `.voc`
-files and passes its `voc_match` method as `voc_match_func`; in *standalone mode*
-the classifier reads the bundled files directly. Matching runs in a fixed priority
-order (e.g. `MusicVideoKeyword` before `MusicKeyword`) and surfaces genre tags
-(`anime`, `adult`, …) via `classify_genres()`.
+## Config keys
 
-**Use when:** you want a dependency-free default, or you are inside the OCP
-pipeline and already have a `voc_match` function. Languages bundled: `ca-es`,
-`da-dk`, `de-de`, `en-us`, `es-es`, `eu-es`, `fr-fr`, `gl-es`, `it-it`, `nl-nl`,
-`pl-pl`, `pt-br`, `pt-pt`.
+| Key | Default | Backend | Meaning |
+|---|---|---|---|
+| `media_classifier_plugin` | unset | external plugin | entry-point name in `opm.media.classifier` |
+| `media_classifier_onnx_model` | unset | ONNX model | path of the model folder |
+| `media_classifier_embedding_router` | unset | embedding router | path of the router folder |
+| `media_classifier_embedding_router_hybrid` | `True` | embedding router | keyword rules first, the router for the rest |
+| `media_classifier_gazetteer` | `True` | embedding router | load the bundled list of titles |
+| `media_classifier_gazetteer_size` | `None` | embedding router | highest number of titles for each type. `None` means 1000 |
+| `media_classifier_entity_library` | unset | embedding router | `{label: [titles]}` of your own library |
+| `media_classifier_online_metadatarr` | `False` | hybrid router | ask `metadatarr` on the network |
+| `media_classifier_online_timeout` | `4.0` | hybrid router | time limit for each query, in seconds |
+| `media_classifier_online_min_confidence` | `0.5` | hybrid router | lowest network answer to accept |
+| `media_classifier_entities` | unset | entity matching | a [source config](entity-lists.md) |
+| `media_classifier_wordlists` | unset | entity matching | `{label: [names]}` |
+| `media_classifier_ner_csv` | unset | entity matching | path of a CSV file of names |
+| `media_classifier_blacklist` | `[]` | keyword | more words that name smart-home objects |
 
-## GuidedEmbeddings (ONNX) — recommended trained backend
+`load_media_classifier` does not give the config to the keyword backend that it builds. To use `media_classifier_blacklist`, select the keyword backend as a plugin. Plugin discovery needs `ovos-plugin-manager`.
 
-```python
-clf = load_media_classifier(config={
-    "media_classifier_guided_model": "/path/to/model_dir",
-})
+```json
+{
+  "media_classifier_plugin": "ovos-media-classifier-keyword",
+  "media_classifier_blacklist": ["kettle"]
+}
 ```
 
-Uses `guided-categorical-embeddings` ONNX exports over sparse categorical
-features. The model directory contains two heads, `domain/` and `play/`, mirroring
-the M2V architecture. Inference: extract a categorical feature dict from the query
-(keyword + NER features), run the domain head, and — when the domain is `ocp_play`
-— run the play head and map its label to a `MediaType`.
+## Extras
 
-It is **torch-free at runtime** (only `onnxruntime`), which is why it is the
-recommended trained backend, and it can load **any** exported model that conforms
-to the feature contract — including models you train and export yourself.
-Optionally pass `media_classifier_entities` alongside the model so NER features are
-drawn from a live `EntitiesContainer`.
+| Extra | Adds | Used by |
+|---|---|---|
+| `onnx` | `onnxruntime`, `numpy` | ONNX model, embedding router |
+| `ner` | `ahocorasick-ner` | entity matching |
+| `media_servers` | `requests` | the [media server loaders](entity-lists.md) |
+| `huggingface` | `datasets` | the Hugging Face loader |
+| `online` | `metadatarr` | the network layer of the router |
+| `train` | the training libraries | [training](extending.md) |
+| `test` | the test libraries | the test suite |
 
-**Use when:** you want trained accuracy without a heavyweight runtime, or you have
-your own exported guided-embeddings model.
-
-## scikit-learn
-
-```python
-clf = load_media_classifier(config={
-    "media_classifier_sklearn_model": "/path/to/model.joblib",
-})
-```
-
-A TF-IDF + LogisticRegression pipeline serialized with joblib. Fast inference,
-small footprint, good baseline accuracy.
-
-**Use when:** you want a quick trained backend and already have a `.joblib` model.
-
-## Padatious
-
-```python
-clf = load_media_classifier(config={
-    "media_classifier_padatious_dir": "/path/to/locale",
-    # optional: media_classifier_padatious_domain_dir, media_classifier_padatious_cache
-})
-```
-
-Pattern + ML intent matching over `.intent` sample files. Unlike the keyword and
-NER backends it has a real `ocp_control` head, so it can recognise control
-commands ("pause", "next track") in addition to play requests.
-
-**Use when:** you need native control-intent detection or already maintain
-padatious intent files.
-
-## AhocorasickNER
-
-Aho-Corasick substring NER over a set of named entities. Each matched entity label
-(`artist_name`, `movie_title`, …) maps to a media type via
-`NER_LABEL_TO_PLAY_INTENT`. The key property is that the entity set is **live**:
-content registered at runtime becomes classifiable immediately.
-
-### Live entities from media servers / Hugging Face
-
-```python
-clf = load_media_classifier(config={
-    "media_classifier_entities": {
-        "radarr":          {"url": "http://localhost:7878", "api_key": "…"},
-        "sonarr":          {"url": "http://localhost:8989", "api_key": "…"},
-        "lidarr":          {"url": "http://localhost:8686", "api_key": "…"},
-        "jellyfin":        {"url": "http://localhost:8096", "api_key": "…"},
-        "whisparr":        {"url": "http://localhost:6969", "api_key": "…"},
-        "stash":           {"url": "http://localhost:9999", "api_key": "…"},
-        "music_assistant": {"url": "http://localhost:8095"},
-        "huggingface":     [{"dataset": "TigreGotico/ocp-entities"}],
-        "csv":             ["/path/to/extra_entities.csv"],
-        "wordlists":       {"artist_name": ["Radiohead"]},
-    },
-})
-```
-
-Server loaders need the `[media_servers]` extra (`requests`); the Hugging Face
-loader needs `[huggingface]` (`datasets`). You can also build the container
-directly and add entries at runtime:
-
-```python
-from ovos_media_classifier import EntitiesContainer
-from ovos_media_classifier.ahocorasick import AhocorasickMediaClassifier
-
-container = EntitiesContainer()
-container.load_jellyfin("http://localhost:8096", api_key="…")
-clf = AhocorasickMediaClassifier.from_container(container)
-
-container.add("movie_title", "Dune: Part Two")     # immediately classifiable
-```
-
-**Use when:** you want personalised matching against the user's actual library,
-with content that changes at runtime as skills register entities.
-
-### Static word list / CSV
-
-```python
-clf = load_media_classifier(config={
-    "media_classifier_wordlists": {"music": ["jazz", "blues"]},
-})
-clf = load_media_classifier(config={
-    "media_classifier_ner_csv": "/path/to/entities.csv",
-})
-```
-
-Exact-match against a fixed word list or CSV — no servers, no network.
-
-**Use when:** you have a known, fixed entity set and want deterministic matching.
-
-## Model2Vec
-
-```python
-clf = load_media_classifier(config={
-    "media_classifier_model": "/path/to/m2v_model",
-})
-```
-
-A two-headed (domain + play-intent) hierarchical neural model built on
-`model2vec` static embeddings. Highest-accuracy backend; takes top selection
-priority when its config key is present.
-
-**Use when:** accuracy matters most and the model/runtime size is acceptable.
+---
+[← Prev](index.md) · [Home](index.md) · [Next →](keyword-backend.md)
