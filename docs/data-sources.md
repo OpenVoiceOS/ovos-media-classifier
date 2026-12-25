@@ -12,7 +12,7 @@ The entity names in the training set come from media metadata. This page shows w
 
 ## Sources
 
-`training/ingest_entities.py` reads each source into `data/entities/<label>.csv`. The list `SOURCE_SPECS` in that file is the source of truth. It names each source and the labels that it fills.
+`training/ingest_entities.py` reads each source into `data/entities/<label>.csv`. The list `SOURCE_SPECS` in that file is the source of truth. It names each source and the function that reads it. That function gives the labels.
 
 The script first reads the local `metadatarr` scraper cache in `~/.cache/metadatarr/scrapers/`. Without a cache file, it downloads the `TigreGotico/<name>` dataset from Hugging Face. The `TigreGotico` datasets are in the [media-metadata collection](https://huggingface.co/collections/TigreGotico/media-metadata).
 

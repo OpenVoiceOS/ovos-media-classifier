@@ -32,7 +32,7 @@ A session is active when it plays or is paused. The classifier then changes the 
 
 1. No active session: the result stays.
 2. A play request that names a media type: the result stays.
-3. A control word, such as "next": the domain is `ocp_control`. This step needs a backend with control actions.
+3. A control word, such as "next", when the domain is not `ocp_play`: the domain becomes `ocp_control`. This step needs a backend with control actions.
 4. A play request with no media type: the media type of the session is used.
 5. A follow-up phrase, such as "one more": the media type of the session is used.
 6. Other text: the result stays, so the player does not take unrelated speech.

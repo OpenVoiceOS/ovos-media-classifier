@@ -43,7 +43,7 @@ The backend applies these rules to select `ocp_play`, `ocp_control` or `not_ocp`
 | a control word with no play request, or a `resume` action with or without one | `ocp_control` |
 | none of these | `not_ocp` |
 
-The backend finds a question when a question word is followed directly by a media word. A preposition can come before the question word. A phrase of `question_meaning.voc` at the start also makes a question.
+The backend finds a question when the request starts with a question word and a media word follows it directly. One preposition can come before the question word. A phrase of `question_meaning.voc` at the start also makes a question.
 
 A verb from `VerbVideo`, `VerbAudio`, `VerbTune`, `VerbGame` or `VerbRead` keeps the request, so "which movies can I watch" is `ocp_play`. A phrase about the present cancels this, so "what movie am I watching" is `not_ocp`.
 
@@ -72,7 +72,7 @@ The backend checks the control word lists in this order, and the first match win
 
 These rules change the result:
 
-- A `CtrlStopWeak` phrase, such as "quiet", counts only when it governs filler words or a media word.
+- A `CtrlStopWeak` phrase, such as "quiet", counts when it is alone or has only English filler words, such as "please", around it. It also counts when the other words name media or an entity of `ner_list`.
 - A seek word list counts when the request has a duration, or when the `Explicit` list of that direction matches.
 - A split verb such as "turn the TV off" is `stop` when a media word comes before the particle.
 - After the word lists, a word of `Resume.voc` anywhere in the request is `resume`. A play verb of one word, alone, is `play`.
@@ -114,16 +114,16 @@ The counts are the files in `ovos_media_classifier/locale/<folder>/`. The datase
 |---|---|---|---|
 | pt-PT | `pt-pt` | 65 | 34 |
 | pt-BR | `pt-br` | 61 | 0 |
-| es-CO | no folder | 0 | 0 |
+| es-CO | no folder, reads `es-es` | 0 | 0 |
 | fr-FR | `fr-fr` | 63 | 34 |
 | it-IT | `it-it` | 63 | 34 |
 | de-DE | `de-de` | 67 | 34 |
 | nl-NL | `nl-nl` | 70 | 34 |
 | da-DK | `da-dk` | 92 | 34 |
 | kab | `kab` | 1 | 0 |
-| hi-IN | no folder | 0 | 0 |
-| bn-IN | no folder | 0 | 0 |
-| mwr | no folder | 0 | 0 |
+| hi-IN | no folder, reads `en-us` | 0 | 0 |
+| bn-IN | no folder, reads `en-us` | 0 | 0 |
+| mwr | no folder, reads `en-us` | 0 | 0 |
 | ca-ES | `ca-es` | 59 | 0 |
 | en-US | `en-us` | 91 | 34 |
 | es-ES | `es-es` | 67 | 34 |
@@ -132,6 +132,8 @@ The counts are the files in `ovos_media_classifier/locale/<folder>/`. The datase
 | pl-PL | `pl-pl` | 22 | 0 |
 
 Kabyle has one word list, for audio description, so the other lists come from `en-us`.
+
+A tag with no folder also gets word lists. es-CO reads the `es-es` folder. hi-IN, bn-IN and mwr have no close folder, so the backend reads the `en-us` lists for them.
 
 Known limits:
 

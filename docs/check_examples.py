@@ -144,10 +144,11 @@ rows = table("keyword-backend.md", "Tag")
 tags = [r[0] for r in rows]
 check("leader language order", tags[:len(LEADERS)], LEADERS)
 check("other language order", tags[len(LEADERS):], sorted(tags[len(LEADERS):]))
-check("locale folders listed", {r[1] for r in rows if r[1] != "no folder"}, folders)
+check("locale folders listed", {r[1] for r in rows if not r[1].startswith("no folder")}, folders)
 for tag, folder, vocs, templates in rows:
-    if folder == "no folder":
+    if folder.startswith("no folder"):
         check(f"{tag} has no folder", tag.lower() in folders, False)
+        check(f"{tag} reads an existing folder", folder.removeprefix("no folder, reads ") in folders, True)
         continue
     base = PKG / "locale" / folder
     check(f"{tag} counts", (int(vocs), int(templates)),

@@ -27,9 +27,10 @@ Offline media-request classifier for OVOS Common Playback. Given a request it an
 
 ```bash
 uv venv
+. .venv/bin/activate
 uv pip install --prerelease=allow -e ".[test,onnx,ner,media_servers,huggingface]"
 pytest test/
-ruff check .
+uvx ruff check .
 python3 docs/check_examples.py
 ```
 
