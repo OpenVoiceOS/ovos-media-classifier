@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.13a2](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.13a2) (2026-12-25)
+
+[Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.13a1...0.2.13a2)
+
+**Merged pull requests:**
+
+- docs: rewrite the README and add a docs folder [\#119](https://github.com/OpenVoiceOS/ovos-media-classifier/pull/119) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.2.13a1](https://github.com/OpenVoiceOS/ovos-media-classifier/tree/0.2.13a1) (2026-12-24)
 
 [Full Changelog](https://github.com/OpenVoiceOS/ovos-media-classifier/compare/0.2.12a1...0.2.13a1)
