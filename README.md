@@ -68,7 +68,7 @@ The [examples/](examples/) folder has short scripts for the public API.
 
 ## Credits
 
-Media-metadata datasets by **TigreGotico** on [Hugging Face](https://huggingface.co/collections/TigreGotico/media-metadata).
+Media-metadata datasets by **TigreGotico** on [Hugging Face](https://huggingface.co/collections/LeData/media-metadata).
 
 ## License
 

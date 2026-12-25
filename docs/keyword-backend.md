@@ -45,7 +45,7 @@ The backend applies these rules to select `ocp_play`, `ocp_control` or `not_ocp`
 
 The backend finds a question when the request starts with a question word and a media word follows it directly. One preposition can come before the question word. A phrase of `question_meaning.voc` at the start also makes a question.
 
-A verb from `VerbVideo`, `VerbAudio`, `VerbTune`, `VerbGame` or `VerbRead` keeps the request, so "which movies can I watch" is `ocp_play`. A phrase about the present cancels this, so "what movie am I watching" is `not_ocp`.
+After a question word, a verb from `VerbVideo`, `VerbAudio`, `VerbTune`, `VerbGame` or `VerbRead` keeps the request, so "which movies can I watch" is `ocp_play`. A phrase about the present cancels this, so "what movie am I watching" is `not_ocp`. The verb does not change a question from `question_meaning.voc`.
 
 "Turn off the lights" has a smart-home object and a weak control word, so it is `not_ocp`. A media word alone makes a play request: see [issue 104](https://github.com/OpenVoiceOS/ovos-media-classifier/issues/104).
 
@@ -98,9 +98,9 @@ The backend resolves the media type in three steps:
 |---|---|---|
 | `DEFAULT_KEYWORD_HIGH_CONFIDENCE` | 0.7 | a very specific word, such as "music video" or "short film" |
 | `DEFAULT_KEYWORD_CONFIDENCE` | 0.6 | most media words, a control, or a play request with no media word |
-| `DEFAULT_KEYWORD_LOW_CONFIDENCE` | 0.4 | adult, comic and game words, and the default types |
+| `DEFAULT_KEYWORD_LOW_CONFIDENCE` | 0.4 | adult, comic, game, ASMR, audio description, video and audio words, and the default types |
 
-A request that names a smart-home object and media keeps half of its confidence.
+When a request names a smart-home object and media, the media type keeps half of its confidence. A control action keeps 0.6.
 
 ## Other axes
 

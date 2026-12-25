@@ -18,6 +18,8 @@ python -m training.imdb_relations                # IMDb records and popularity w
 python -m training.build_dataset                 # data/release
 ```
 
+`training.imdb_relations` needs access to the IMDb datasets, which are not public. Without access, skip it. `build_dataset` also runs without its files, but then the names in one sentence can come from different works. A template with a slot that has no names, such as `{episode_title}`, gives no row.
+
 `build_dataset` writes `full`, `train`, `validation` and `test` as CSV and parquet, and a `README.md` card. The split is 80/10/10 by media type. The same seed gives the same result.
 
 ## Options of build_dataset

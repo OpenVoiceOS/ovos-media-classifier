@@ -59,7 +59,7 @@ cd ovos-media-classifier
 uv pip install --prerelease=allow -e ".[train,huggingface]"
 
 python -m training.ingest_entities --relations
-python -m training.imdb_relations
+python -m training.imdb_relations   # needs access to the IMDb datasets, skip it without access
 python -m training.build_dataset
 python -m training.train_sklearn
 ```
